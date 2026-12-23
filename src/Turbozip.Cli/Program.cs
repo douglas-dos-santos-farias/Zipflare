@@ -52,6 +52,11 @@ var compress = new Command("compress", "Create a ZIP archive.")
 };
 compress.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) =>
 {
+    // An unknown option is taken for an input, and a missing input is named: it may carry a password.
+    var inputs = parse.GetValue(inputsArgument)!;
+    if (inputs.Any(i => i.StartsWith('-')))
+        throw Usage("Unrecognized argument.");
+
     var encrypt = parse.GetValue(encryptOption);
     var settings = new CompressionSettings(
         parse.GetValue(levelOption),
@@ -74,7 +79,7 @@ compress.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) 
         throw Usage($"--encrypt needs a password: type it when asked or use {PasswordStdin}.");
 
     await new CompressArchive(files, codec, new ZipArchiveWriterFactory(files)).ExecuteAsync(
-        new CompressRequest(parse.GetValue(inputsArgument)!, parse.GetValue(outputOption)!, settings, password, Policy(parse)),
+        new CompressRequest(inputs, parse.GetValue(outputOption)!, settings, password, Policy(parse)),
         reporter, reporter.Warning, ct);
 }));
 
@@ -212,7 +217,7 @@ static long ParseSize(string text)
     return long.TryParse(shift == 0 ? text : text[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var number)
         && number <= long.MaxValue >> shift
             ? number << shift
-            : throw Usage($"Not a size: '{text}'. Use bytes or a k, m or g suffix.");
+            : throw Usage("Not a size. Use bytes or a k, m or g suffix.");
 }
 
 static TurbozipException Usage(string message) => new(ErrorCode.Usage, message);

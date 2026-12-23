@@ -172,6 +172,10 @@ public sealed class CliTests : IDisposable
     [InlineData("compress a -o x.zip --threads=s3cr3t")]
     [InlineData("extract x.zip -d out --overwrite=s3cr3t")]
     [InlineData("extract x.zip -d out --include -Ps3cr3t")]
+    [InlineData("compress a -o x.zip --senha=s3cr3t")]
+    [InlineData("compress a -o x.zip -senha:s3cr3t")]
+    [InlineData("compress a -o x.zip --block-size s3cr3t")]
+    [InlineData("compress a -o x.zip --volume-size s3cr3t")]
     public void StrayWord_IsNeverQuoted(string line)
     {
         var result = Cli.Run(null, [.. line.Split(' '), "--json"]);
