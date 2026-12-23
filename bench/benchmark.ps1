@@ -12,6 +12,8 @@ param(
     # Usa só o começo do arquivo. 0 = arquivo inteiro.
     [double] $SampleGB = 10,
     [int] $Runs = 3,
+    # Mede só estas; o relatório de comparação só sai com as duas.
+    [ValidateSet('turbozip', '7-Zip')] [string[]] $Only = @('turbozip', '7-Zip'),
     # Espaço livre: 1,5x o arquivo inteiro, ou 2,5x uma amostra. Use o disco que você quer medir.
     [string] $WorkDir,
     # Executável a medir. Sem isso, é publicado aqui (JIT, sem AOT: a máquina não tem o linker C++).
@@ -62,7 +64,7 @@ $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($WorkDir))).AvailableFr
 $factor = if ($size -lt (Get-Item -LiteralPath $InputFile).Length) { 2.5 } else { 1.5 }
 if ($free -lt $size * $factor) { throw "Espaço insuficiente em ${WorkDir}: precisa de $([Math]::Ceiling($size * $factor / 1GB)) GB." }
 
-if (-not $Turbozip) {
+if (-not $Turbozip -and $Only -contains 'turbozip') {
     $publish = Join-Path $PSScriptRoot 'out\turbozip'
     dotnet publish (Join-Path $PSScriptRoot '..\src\Turbozip.Cli') -c Release -r win-x64 --self-contained `
         -p:PublishAot=false -o $publish --nologo -v quiet
@@ -96,9 +98,12 @@ $tools = @(
        Extract = { param($zip, $dir) @('x', '-bso0', '-bsp0', "-o$dir", $zip) } }
 )
 
+$tools = @($tools | Where-Object { $Only -contains $_.Name })
+
 $results = foreach ($run in 1..$Runs) {
     # Alterna quem começa, para aquecimento térmico não favorecer sempre o mesmo.
-    $order = if ($run % 2) { $tools } else { $tools[1], $tools[0] }
+    $order = @($tools)
+    if (-not ($run % 2)) { [array]::Reverse($order) }
     foreach ($tool in $order) {
         $zip = Join-Path $WorkDir "$($tool.Name).zip"
         $dir = Join-Path $WorkDir "$($tool.Name)-out"
@@ -143,10 +148,14 @@ $report = @(
     "$($cpu.Name.Trim()), $($cpu.NumberOfCores) núcleos / $($cpu.NumberOfLogicalProcessors) threads"
     "Entrada: $([Math]::Round($size / 1GB, 2)) GB, $Runs rodadas (mediana). Pasta de trabalho: $WorkDir"
     ($summary | Format-Table -AutoSize | Out-String)
-    "Velocidade de compressão: $([Math]::Round($summary[1].'Comprimir (s)' / $summary[0].'Comprimir (s)', 2))x a do 7-Zip (meta: 5x ou limitado pelo disco)"
-    "Tamanho: $([Math]::Round(100 * ($summary[0].'ZIP (% do original)' / $summary[1].'ZIP (% do original)' - 1), 2))% em relação ao 7-Zip (meta: no máximo +5%)"
-    "Pico de memória do turbozip: $($summary[0].'Pico de memória (MB)') MB (meta: abaixo de 1024)"
 )
+if ($tools.Count -eq 2) {
+    $report += @(
+        "Velocidade de compressão: $([Math]::Round($summary[1].'Comprimir (s)' / $summary[0].'Comprimir (s)', 2))x a do 7-Zip (meta: 5x ou limitado pelo disco)"
+        "Tamanho: $([Math]::Round(100 * ($summary[0].'ZIP (% do original)' / $summary[1].'ZIP (% do original)' - 1), 2))% em relação ao 7-Zip (meta: no máximo +5%)"
+        "Pico de memória do turbozip: $($summary[0].'Pico de memória (MB)') MB (meta: abaixo de 1024)"
+    )
+}
 $report
 $file = Join-Path $PSScriptRoot "out\result-$(Get-Date -Format 'yyyyMMdd-HHmmss').md"
 New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
