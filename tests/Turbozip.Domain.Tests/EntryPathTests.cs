@@ -39,4 +39,33 @@ public class EntryPathTests
 
         Assert.Equal(Path.Combine(root, "x"), EntryPath.Resolve(root, "x"));
     }
+
+    [Theory]
+    [InlineData("CON")]
+    [InlineData("a/nul.txt")]
+    [InlineData("COM1 .log")]
+    [InlineData("lpt9/x")]
+    [InlineData("CONOUT$")]
+    [InlineData("a:b")]
+    [InlineData("dir/a:b")]
+    [InlineData("x.")]
+    [InlineData("x ")]
+    [InlineData("a./b")]
+    [InlineData("a/.. ")]
+    [InlineData("x/...")]
+    public void Resolve_OnWindows_RejectsNamesWindowsWouldRewrite(string name)
+    {
+        if (OperatingSystem.IsWindows())
+            Assert.Equal(ErrorCode.UnsafePath, Assert.Throws<TurbozipException>(() => EntryPath.Resolve(Root, name)).Code);
+        else
+            Assert.StartsWith(Path.GetFullPath(Root), EntryPath.Resolve(Root, name));
+    }
+
+    [Theory]
+    [InlineData("console.txt")]
+    [InlineData("com10")]
+    [InlineData(".gitignore")]
+    [InlineData("./a")]
+    [InlineData("dir/")]
+    public void Resolve_Accepts_LookalikeNames(string name) => Assert.StartsWith(Path.GetFullPath(Root), EntryPath.Resolve(Root, name));
 }

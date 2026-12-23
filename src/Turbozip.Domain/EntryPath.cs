@@ -9,7 +9,8 @@ public static class EntryPath
         if (string.IsNullOrEmpty(entryName)
             || entryName[0] is '/' or '\\'
             || (entryName.Length >= 2 && entryName[1] == ':' && char.IsAsciiLetter(entryName[0]))
-            || entryName.Contains('\0'))
+            || entryName.Contains('\0')
+            || (OperatingSystem.IsWindows() && entryName.Split('/', '\\').Any(IsRewrittenByWindows)))
         {
             throw Unsafe(entryName);
         }
@@ -25,6 +26,28 @@ public static class EntryPath
         return full.Length > root.Length && full.StartsWith(root, StringComparison.Ordinal)
             ? full
             : throw Unsafe(entryName);
+    }
+
+    /// <summary>Names Windows would turn into a device, an alternate stream or another name.</summary>
+    private static bool IsRewrittenByWindows(string segment)
+    {
+        // "." and ".." are left to the containment check.
+        if (segment is "" or "." or "..")
+        {
+            return false;
+        }
+
+        if (segment.Contains(':') || segment[^1] is '.' or ' ')
+        {
+            return true;
+        }
+
+        // Devices keep their meaning with any extension: "nul.txt" is still NUL.
+        var stem = segment.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$"
+            || (stem.Length == 4
+                && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal))
+                && stem[3] is (>= '1' and <= '9') or '\u00B9' or '\u00B2' or '\u00B3');
     }
 
     private static TurbozipException Unsafe(string entryName) =>
