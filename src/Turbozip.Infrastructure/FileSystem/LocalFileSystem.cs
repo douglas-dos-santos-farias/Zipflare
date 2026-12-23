@@ -1,0 +1,90 @@
+using System.Text.RegularExpressions;
+using Turbozip.Application.Ports;
+using Turbozip.Domain;
+
+namespace Turbozip.Infrastructure.FileSystem;
+
+public sealed partial class LocalFileSystem : IFileSystem
+{
+    // Hidden and system files are part of the input too, and an unreadable folder must not be silently left out.
+    private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    public IReadOnlyList<SourceFile> Scan(IReadOnlyList<string> inputs, string excludedPath, Action<string> warn)
+    {
+        var excluded = Path.GetFullPath(excludedPath);
+        var found = new List<SourceFile>();
+
+        foreach (var input in inputs)
+        {
+            var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(input));
+            FileSystemInfo info = Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
+            if (!info.Exists)
+                throw new TurbozipException(ErrorCode.Failure, $"Input not found: '{input}'.");
+
+            // A drive root has no name of its own: its contents go to the top of the archive.
+            Add(info, Path.GetDirectoryName(path) is null ? "" : info.Name);
+        }
+
+        return found;
+
+        void Add(FileSystemInfo info, string name)
+        {
+            // LinkTarget is set for symbolic links and junctions only: cloud placeholders and the like are read normally.
+            if (info.LinkTarget is not null)
+            {
+                warn($"Skipping link: '{info.FullName}'.");
+                return;
+            }
+
+            if (IsOutput(info.FullName, excluded))
+                return;
+
+            var directory = info as DirectoryInfo;
+            if (name.Length > 0)
+            {
+                found.Add(new SourceFile(info.FullName, new EntrySource(
+                    name,
+                    info is FileInfo file ? file.Length : 0,
+                    new DateTimeOffset(info.LastWriteTimeUtc),
+                    OperatingSystem.IsWindows() ? null : (int)info.UnixFileMode,
+                    directory is not null)));
+            }
+
+            if (directory is null)
+                return;
+
+            var prefix = name.Length > 0 ? name + "/" : "";
+            foreach (var child in directory.EnumerateFileSystemInfos("*", Everything).OrderBy(c => c.Name, StringComparer.Ordinal))
+                Add(child, prefix + child.Name);
+        }
+    }
+
+    public Stream OpenRead(string path) => new FileStream(
+        path,
+        FileMode.Open,
+        FileAccess.Read,
+        FileShare.ReadWrite | FileShare.Delete,
+        bufferSize: 0,
+        FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+    public IOutputFile? CreateOutput(string path, OverwritePolicy policy)
+    {
+        var full = Path.GetFullPath(path);
+        if (policy != OverwritePolicy.Overwrite && Path.Exists(full))
+            return policy == OverwritePolicy.Skip ? null : throw AtomicOutputFile.Exists(full);
+
+        return new AtomicOutputFile(full, policy);
+    }
+
+    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+
+    /// <summary>The output itself, a volume of it (.001 and up) or a temporary of either.</summary>
+    private static bool IsOutput(string path, string output) =>
+        path.StartsWith(output, PathComparison) && OutputSuffix().IsMatch(path.AsSpan(output.Length));
+
+    [GeneratedRegex(@"^(\.[0-9]{3,})?(\.[0-9a-f]{32}\.tmp)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OutputSuffix();
+}
