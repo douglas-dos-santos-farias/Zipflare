@@ -1,14 +1,18 @@
+using System.Security.Cryptography;
 using System.Text;
+using Turbozip.Application;
 using Turbozip.Application.Ports;
 using Turbozip.Domain;
+using Turbozip.Infrastructure.Crypto;
 
 namespace Turbozip.Infrastructure.Zip;
 
 /// <summary>
 /// Writes a ZIP forward only: entries, then the block indexes, then the central directory.
 /// The indexes sit outside any entry, so streaming readers stop cleanly before them.
+/// With a password, every file entry is encrypted with AES-256.
 /// </summary>
-public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchiveWriter
+public sealed class ZipArchiveWriter(IOutputFile output, int blockSize, string? password = null) : IArchiveWriter
 {
     // Leaves room for deflate to expand an incompressible entry and still fit 32 bits.
     private const long Zip64Threshold = 0xFF000000;
@@ -20,6 +24,11 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
     private readonly List<int> _blocks = [];
 
     private ZipEntryRecord? _current;
+
+    // Of the open entry, when it is encrypted.
+    private AesCtr? _cipher;
+    private IncrementalHash? _mac;
+    private long _encrypted;
     private long _declaredSize;
     private long _position;
     private bool _completed;
@@ -43,21 +52,48 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
         var type = e.IsDirectory ? 0x4000 : 0x8000;
         var mode = e.UnixMode is { } unix ? (uint)((unix & 0xFFF) | type) << 16 : 0;
 
+        var encrypt = password is not null && !e.IsDirectory;
+        byte[] salt = [], verifier = [];
+        if (encrypt)
+        {
+            // ponytail: one key derivation per file, on the writing thread.
+            salt = RandomNumberGenerator.GetBytes(WinZipAes.SaltLength);
+            var (key, macKey, check) = WinZipAes.Derive(password!, salt);
+            _cipher = new AesCtr(key);
+            _mac?.Dispose();
+            _mac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA1, macKey);
+            _encrypted = 0;
+            verifier = check;
+        }
+
         _current = new ZipEntryRecord
         {
             Name = encoded,
             Method = (ushort)(empty ? EntryMethod.Store : EntryMethod.Deflate),
-            Flags = (ushort)(ZipRecords.Utf8Flag | (empty ? 0 : ZipRecords.DataDescriptorFlag)),
+            Encrypted = encrypt,
+            Flags = (ushort)(ZipRecords.Utf8Flag | (empty ? 0 : ZipRecords.DataDescriptorFlag)
+                | (encrypt ? ZipRecords.EncryptedFlag : 0)),
             DosDateTime = DosDateTime.From(e.Modified),
             ExternalAttributes = mode | (e.IsDirectory ? 0x10u : 0),
             Unix = e.UnixMode is not null,
             Zip64 = !empty && e.Size >= Zip64Threshold,
             Offset = _position,
+            // Known up front for an empty entry; the rest of the data adds to it.
+            CompressedSize = encrypt ? salt.Length + verifier.Length + (empty ? WinZipAes.MacLength : 0) : 0,
         };
         _declaredSize = e.IsDirectory ? 0 : e.Size;
         _blocks.Clear();
 
         await WriteAsync(ZipRecords.LocalHeader(_current), ct).ConfigureAwait(false);
+        if (encrypt)
+        {
+            await WriteAsync(salt, ct).ConfigureAwait(false);
+            await WriteAsync(verifier, ct).ConfigureAwait(false);
+
+            // An empty entry is complete here: it gets no descriptor, so nothing may wait for EndEntryAsync.
+            if (empty)
+                await WriteMacAsync(ct).ConfigureAwait(false);
+        }
     }
 
     public async ValueTask WriteBlockAsync(ReadOnlyMemory<byte> compressed, int uncompressedLength, uint crc32, CancellationToken ct)
@@ -72,7 +108,19 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
 
         entry.CompressedSize += compressed.Length;
         _blocks.Add(compressed.Length);
-        await WriteAsync(compressed, ct).ConfigureAwait(false);
+        if (!entry.Encrypted)
+        {
+            await WriteAsync(compressed, ct).ConfigureAwait(false);
+            return;
+        }
+
+        // ponytail: encrypted by the writer, one block at a time; move to the workers if a benchmark asks.
+        using var buffer = PooledBuffer.Rent(compressed.Length);
+        compressed.CopyTo(buffer.Memory);
+        _cipher!.Transform(buffer.Memory.Span, _encrypted);
+        _encrypted += buffer.Length;
+        _mac!.AppendData(buffer.Memory.Span);
+        await WriteAsync(buffer.Memory, ct).ConfigureAwait(false);
     }
 
     public async ValueTask EndEntryAsync(CancellationToken ct)
@@ -88,7 +136,15 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
         }
 
         if (entry.Method != (ushort)EntryMethod.Store)
+        {
+            if (entry.Encrypted)
+            {
+                entry.CompressedSize += WinZipAes.MacLength;
+                await WriteMacAsync(ct).ConfigureAwait(false);
+            }
+
             await WriteAsync(ZipRecords.DataDescriptor(entry), ct).ConfigureAwait(false);
+        }
 
         if (_blocks.Count > 1)
             _indexes.Add((entry, [.. _blocks]));
@@ -130,7 +186,14 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
         _completed = true;
     }
 
-    public ValueTask DisposeAsync() => output.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        _mac?.Dispose();
+        return output.DisposeAsync();
+    }
+
+    private ValueTask WriteMacAsync(CancellationToken ct) =>
+        WriteAsync(_mac!.GetHashAndReset().AsMemory(0, WinZipAes.MacLength), ct);
 
     private ZipEntryRecord Current()
     {

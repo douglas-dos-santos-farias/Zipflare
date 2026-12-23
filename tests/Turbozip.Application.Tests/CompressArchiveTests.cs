@@ -192,17 +192,6 @@ public sealed class CompressArchiveTests : IDisposable
     }
 
     [Fact]
-    public async Task Password_IsUnsupported_AndWritesNothing()
-    {
-        var request = new CompressRequest([Write("a.bin", [1])], Output, new CompressionSettings(), "secret");
-
-        var error = await Assert.ThrowsAsync<TurbozipException>(() => Run(request));
-
-        Assert.Equal(ErrorCode.UnsupportedFeature, error.Code);
-        AssertNoOutput();
-    }
-
-    [Fact]
     public async Task Skip_KeepsTheExistingOutput()
     {
         var input = Write("a.bin", [1]);

@@ -2,10 +2,12 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.IO.Hashing;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using Turbozip.Application;
 using Turbozip.Application.Ports;
 using Turbozip.Domain;
+using Turbozip.Infrastructure.Crypto;
 
 namespace Turbozip.Infrastructure.Zip;
 
@@ -28,23 +30,23 @@ public sealed class ZipArchiveReader : IArchiveReader
     private const int LocalLength = 30;
     private const int IndexExtraLength = 13;
     private const ushort Zip64ExtraId = 0x0001;
-    private const ushort AesExtraId = 0x9901;
     private const ushort UnicodePathExtraId = 0x7075;
-    private const int AesMethod = 99;
 
     private static readonly Encoding Cp437 = CodePagesEncodingProvider.Instance.GetEncoding(437)!;
 
     // A new stream per use, so entries can be read concurrently.
     private readonly Func<Stream> _open;
+    private readonly string? _password;
     private readonly List<ArchiveEntry> _entries = [];
 
     // By reference: two entries of an archive may be equal in every visible field.
     private readonly Dictionary<ArchiveEntry, Location> _locations = new(ReferenceEqualityComparer.Instance);
     private long _directoryOffset;
 
-    public ZipArchiveReader(Func<Stream> open)
+    public ZipArchiveReader(Func<Stream> open, string? password = null)
     {
         _open = open;
+        _password = password;
         using var stream = open();
         ReadDirectory(stream);
         LocateData(stream);
@@ -55,7 +57,9 @@ public sealed class ZipArchiveReader : IArchiveReader
     public async ValueTask<BlockIndex?> ReadIndexAsync(ArchiveEntry e, CancellationToken ct)
     {
         var location = _locations[e];
-        if (e.Method != EntryMethod.Deflate || e.Encryption != EntryEncryption.None
+        // The index counts the deflate bytes only.
+        var compressedSize = e.CompressedSize - location.Overhead;
+        if (e.Method != EntryMethod.Deflate || e.Encryption == EntryEncryption.ZipCrypto
             || location.IndexOffset < 0
             || location.IndexLength <= 0
             // No valid index is longer than one size per smallest block, plus header and checksum.
@@ -71,7 +75,7 @@ public sealed class ZipArchiveReader : IArchiveReader
             var data = new byte[location.IndexLength];
             stream.Position = location.IndexOffset;
             return await stream.ReadAtLeastAsync(data, data.Length, false, ct).ConfigureAwait(false) == data.Length
-                ? BlockIndex.TryParse(data, e.CompressedSize, e.Size)
+                ? BlockIndex.TryParse(data, compressedSize, e.Size)
                 : null;
         }
     }
@@ -82,8 +86,12 @@ public sealed class ZipArchiveReader : IArchiveReader
         var stream = _open();
         await using (stream.ConfigureAwait(false))
         {
-            stream.Position = _locations[e].DataOffset;
+            var location = _locations[e];
+            stream.Position = location.DataOffset;
+            using var decryption = e.Encryption == EntryEncryption.None ? null : Unlock(stream, e, location.SaltLength);
             var remaining = e.Size;
+            long offset = 0;
+            var blocks = 0;
             foreach (var size in index.CompressedSizes)
             {
                 var data = PooledBuffer.Rent(size);
@@ -91,6 +99,11 @@ public sealed class ZipArchiveReader : IArchiveReader
                 {
                     if (await stream.ReadAtLeastAsync(data.Memory, size, false, ct).ConfigureAwait(false) != size)
                         throw Corrupt("The archive is truncated.");
+
+                    // Before the last block is handed out, so that no consumer can finish an entry unverified.
+                    decryption?.Mac.AppendData(data.Memory.Span);
+                    if (++blocks == index.CompressedSizes.Length)
+                        decryption?.Verify(stream);
                 }
                 catch
                 {
@@ -100,28 +113,60 @@ public sealed class ZipArchiveReader : IArchiveReader
 
                 var length = (int)Math.Min(index.BlockSize, remaining);
                 remaining -= length;
-                yield return new EncodedBlock(data, length, null);
+                Action<Memory<byte>>? decrypt = null;
+                if (decryption is not null)
+                {
+                    var (cipher, at) = (decryption.Cipher, offset);
+                    decrypt = block => cipher.Transform(block.Span, at);
+                }
+
+                offset += size;
+                yield return new EncodedBlock(data, length, decrypt);
             }
         }
     }
 
     public Stream OpenEntry(ArchiveEntry e)
     {
-        if (e.Encryption != EntryEncryption.None || e.Method is not (EntryMethod.Store or EntryMethod.Deflate))
+        if (e.Encryption == EntryEncryption.ZipCrypto || e.Method is not (EntryMethod.Store or EntryMethod.Deflate))
             throw Unsupported($"'{e.Name}' cannot be read: encrypted or compressed with an unsupported method.");
 
         var stream = _open();
+        Decryption? decryption = null;
         try
         {
-            var data = new Slice(stream, _locations[e].DataOffset, e.CompressedSize);
+            var location = _locations[e];
+            stream.Position = location.DataOffset;
+            if (e.Encryption != EntryEncryption.None)
+                decryption = Unlock(stream, e, location.SaltLength);
+
+            var data = new Slice(stream, stream.Position, e.CompressedSize - location.Overhead, decryption);
             return new EntryStream(
                 e.Method == EntryMethod.Store ? data : new DeflateStream(data, CompressionMode.Decompress), data, e.Size);
         }
         catch
         {
+            decryption?.Dispose();
             stream.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Reads the salt and verifier at the start of an encrypted entry, leaving the stream on its ciphertext.</summary>
+    private Decryption Unlock(Stream stream, ArchiveEntry e, int saltLength)
+    {
+        if (_password is null)
+            throw new TurbozipException(ErrorCode.WrongPassword, $"'{e.Name}' is encrypted: a password is required.");
+
+        Span<byte> salt = stackalloc byte[saltLength];
+        Span<byte> verifier = stackalloc byte[WinZipAes.VerifierLength];
+        stream.ReadExactly(salt);
+        stream.ReadExactly(verifier);
+        var (key, macKey, expected) = WinZipAes.Derive(_password, salt);
+        if (!CryptographicOperations.FixedTimeEquals(verifier, expected))
+            throw new TurbozipException(ErrorCode.WrongPassword, $"Wrong password for '{e.Name}'.");
+
+        return new Decryption(e.Name, new AesCtr(key), IncrementalHash.CreateHMAC(HashAlgorithmName.SHA1, macKey));
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -235,6 +280,8 @@ public sealed class ZipArchiveReader : IArchiveReader
         long offset = U32(header[42..]);
         long indexOffset = -1;
         var indexLength = 0;
+        var saltLength = 0;
+        var hasCrc = true;
         // Bit 0 is encryption, bit 6 the "strong" kind.
         var encryption = (flags & 0x41) != 0 ? EntryEncryption.ZipCrypto : EntryEncryption.None;
 
@@ -261,9 +308,13 @@ public sealed class ZipArchiveReader : IArchiveReader
                 indexOffset = BinaryPrimitives.ReadInt64LittleEndian(field[1..]);
                 indexLength = BinaryPrimitives.ReadInt32LittleEndian(field[9..]);
             }
-            else if (id == AesExtraId && method == AesMethod && field.Length >= 7)
+            // Version (AE-1 or AE-2), vendor "AE", strength, method. Anything else stays method 99: unsupported.
+            else if (id == WinZipAes.ExtraId && method == WinZipAes.Method && (flags & 0x41) == 1
+                && field.Length == 7 && U16(field) is 1 or 2 && field[2..4].SequenceEqual("AE"u8) && field[4] is 1 or 2 or 3)
             {
                 encryption = EntryEncryption.Aes256;
+                hasCrc = U16(field) == 1;
+                saltLength = 4 + 4 * field[4];
                 method = U16(field[5..]);
             }
 
@@ -280,9 +331,13 @@ public sealed class ZipArchiveReader : IArchiveReader
         if (offset >= _directoryOffset || compressed > _directoryOffset - offset)
             throw Corrupt($"'{name}' does not fit in the archive.");
 
-        if (encryption == EntryEncryption.None
-            && ((method == (int)EntryMethod.Store && size != compressed)
-                || (method == (int)EntryMethod.Deflate && size / MaxDeflateRatio > compressed)))
+        var overhead = saltLength == 0 ? 0 : saltLength + WinZipAes.VerifierLength + WinZipAes.MacLength;
+        if (compressed < overhead)
+            throw Corrupt($"'{name}' is too small to be encrypted data.");
+
+        if (encryption != EntryEncryption.ZipCrypto
+            && ((method == (int)EntryMethod.Store && size != compressed - overhead)
+                || (method == (int)EntryMethod.Deflate && size / MaxDeflateRatio > compressed - overhead)))
         {
             throw Corrupt($"'{name}' declares an impossible size.");
         }
@@ -299,9 +354,10 @@ public sealed class ZipArchiveReader : IArchiveReader
             mode == 0 ? null : mode,
             name.EndsWith('/') || name.EndsWith('\\'),
             (EntryMethod)method,
-            encryption);
+            encryption,
+            hasCrc);
         _entries.Add(entry);
-        _locations.Add(entry, new Location(offset, indexOffset, indexLength));
+        _locations.Add(entry, new Location(offset, indexOffset, indexLength, saltLength));
         return total;
 
         static long Next(ref ReadOnlySpan<byte> field)
@@ -348,8 +404,11 @@ public sealed class ZipArchiveReader : IArchiveReader
 
     private static TurbozipException Unsupported(string message) => new(ErrorCode.UnsupportedFeature, message);
 
-    private sealed record Location(long HeaderOffset, long IndexOffset, int IndexLength)
+    private sealed record Location(long HeaderOffset, long IndexOffset, int IndexLength, int SaltLength)
     {
+        /// <summary>The bytes of the data that are not compressed content.</summary>
+        public int Overhead => SaltLength == 0 ? 0 : SaltLength + WinZipAes.VerifierLength + WinZipAes.MacLength;
+
         public long DataOffset { get; set; }
     }
 
@@ -367,8 +426,30 @@ public sealed class ZipArchiveReader : IArchiveReader
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    private sealed class Decryption(string name, AesCtr cipher, IncrementalHash mac) : IDisposable
+    {
+        public AesCtr Cipher => cipher;
+        public IncrementalHash Mac => mac;
+
+        /// <summary>Compares the MAC that follows the ciphertext, where the stream now is, with the one computed.</summary>
+        public void Verify(Stream stream)
+        {
+            Span<byte> stored = stackalloc byte[WinZipAes.MacLength];
+            stream.ReadExactly(stored);
+
+            // Not reset: a reader asking again at the end of an entry gets the same answer.
+            Span<byte> computed = stackalloc byte[20];
+            mac.GetCurrentHash(computed);
+            stream.Position -= stored.Length;
+            if (!CryptographicOperations.FixedTimeEquals(stored, computed[..stored.Length]))
+                throw Corrupt($"'{name}' failed authentication: the data was changed or damaged.");
+        }
+
+        public void Dispose() => mac.Dispose();
+    }
+
     /// <summary>
-    /// The compressed bytes of one entry. The last one is only handed out alone: DeflateStream reads ahead,
+    /// The compressed bytes of one entry, decrypted if need be. The last one is only handed out alone: DeflateStream reads ahead,
     /// but asks for nothing more once the data ends, so <see cref="Position"/> reaching the end proves that
     /// nothing follows it.
     /// </summary>
@@ -376,11 +457,12 @@ public sealed class ZipArchiveReader : IArchiveReader
     {
         private readonly Stream _inner;
         private readonly long _length;
+        private readonly Decryption? _decryption;
         private long _position;
 
-        public Slice(Stream inner, long start, long length)
+        public Slice(Stream inner, long start, long length, Decryption? decryption)
         {
-            (_inner, _length) = (inner, length);
+            (_inner, _length, _decryption) = (inner, length, decryption);
             inner.Position = start;
         }
 
@@ -398,11 +480,24 @@ public sealed class ZipArchiveReader : IArchiveReader
             if (read == 0)
                 throw Corrupt("The archive is truncated.");
 
+            if (_decryption is not null)
+            {
+                _decryption.Mac.AppendData(buffer[..read]);
+                _decryption.Cipher.Transform(buffer[..read], _position);
+            }
+
             _position += read;
             return read;
         }
 
-        protected override void Dispose(bool disposing) => _inner.Dispose();
+        /// <summary>Authenticates an encrypted entry, once all of it has been read.</summary>
+        public void Verify() => _decryption?.Verify(_inner);
+
+        protected override void Dispose(bool disposing)
+        {
+            _decryption?.Dispose();
+            _inner.Dispose();
+        }
     }
 
     /// <summary>Holds the content to the declared size, and the compressed data to being used up.</summary>
@@ -423,6 +518,7 @@ public sealed class ZipArchiveReader : IArchiveReader
                         throw Corrupt("Entry is larger than declared.");
                     if (data.Position != data.Length)
                         throw Corrupt("Entry has data after the end of its compressed stream.");
+                    data.Verify();
                     return 0;
                 }
 

@@ -11,6 +11,8 @@ public enum EntryEncryption
 {
     None,
     ZipCrypto,
+
+    /// <summary>WinZip AES. Archives from other tools may use 128 or 192-bit keys, read all the same.</summary>
     Aes256,
 }
 
@@ -21,6 +23,7 @@ public enum OverwritePolicy
     Skip,
 }
 
+/// <param name="HasCrc">False when the format stores no CRC and authenticates the data instead (AE-2).</param>
 public record ArchiveEntry(
     string Name,
     long Size,
@@ -30,4 +33,5 @@ public record ArchiveEntry(
     int? UnixMode,
     bool IsDirectory,
     EntryMethod Method,
-    EntryEncryption Encryption);
+    EntryEncryption Encryption,
+    bool HasCrc = true);

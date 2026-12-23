@@ -353,13 +353,12 @@ public sealed class ExtractArchiveTests : IDisposable
     }
 
     [Fact]
-    public async Task Password_AndEncryptedEntries_AreUnsupported()
+    public async Task ZipCryptoEntries_AreUnsupported_EvenWithAPassword()
     {
         BclZip(("a", Data(5), 0));
-        await Fails(ErrorCode.UnsupportedFeature, new ExtractRequest(Zip, Out, Password: "x"));
-
+        
         Patch(b => b[Directory_(b) + 8] |= 1);
-        await Fails(ErrorCode.UnsupportedFeature);
+        await Fails(ErrorCode.UnsupportedFeature, new ExtractRequest(Zip, Out, Password: "x"));
         Assert.Empty(Extracted());
         Assert.Equal(EntryEncryption.ZipCrypto, new ListArchive(new ZipArchiveReaderFactory()).Execute(Zip)[0].Encryption);
     }

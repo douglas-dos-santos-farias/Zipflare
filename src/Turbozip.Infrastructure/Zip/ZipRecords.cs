@@ -1,10 +1,16 @@
+using Turbozip.Infrastructure.Crypto;
+
 namespace Turbozip.Infrastructure.Zip;
 
 /// <summary>What the writer remembers about an entry until the central directory.</summary>
 internal sealed class ZipEntryRecord
 {
     public required byte[] Name { get; init; }
+
+    /// <summary>How the data is compressed, also when the headers say AES.</summary>
     public required ushort Method { get; init; }
+
+    public required bool Encrypted { get; init; }
     public required ushort Flags { get; init; }
     public required uint DosDateTime { get; init; }
     public required uint ExternalAttributes { get; init; }
@@ -24,6 +30,7 @@ internal sealed class ZipEntryRecord
 /// <summary>Byte layout of the ZIP records (APPNOTE.TXT), little-endian.</summary>
 internal static class ZipRecords
 {
+    public const ushort EncryptedFlag = 1;
     public const ushort DataDescriptorFlag = 1 << 3;
     public const ushort Utf8Flag = 1 << 11;
     public const ushort IndexExtraId = 0x5A54;
@@ -31,20 +38,22 @@ internal static class ZipRecords
     private const ushort Zip64ExtraId = 0x0001;
     private const ushort Version = 20;
     private const ushort Zip64Version = 45;
+    private const ushort AesVersion = 51;
+    private const int AesExtraLength = 11;
     private const byte UnixHost = 3;
 
     public static byte[] LocalHeader(ZipEntryRecord e) => Build(w =>
     {
         w.Write(0x04034B50u);
-        w.Write(e.Zip64 ? Zip64Version : Version);
+        w.Write(e.Encrypted ? AesVersion : e.Zip64 ? Zip64Version : Version);
         w.Write(e.Flags);
-        w.Write(e.Method);
+        w.Write(e.Encrypted ? WinZipAes.Method : e.Method);
         w.Write(e.DosDateTime);
-        w.Write(0u); // CRC and sizes come in the data descriptor; entries without one are empty.
-        w.Write(e.Zip64 ? uint.MaxValue : 0u);
+        w.Write(0u); // CRC and sizes come in the data descriptor; entries without one are empty,
+        w.Write(e.Zip64 ? uint.MaxValue : (uint)e.CompressedSize); // bar the salt and MAC of an encrypted one.
         w.Write(e.Zip64 ? uint.MaxValue : 0u);
         w.Write((ushort)e.Name.Length);
-        w.Write((ushort)(e.Zip64 ? 20 : 0));
+        w.Write((ushort)((e.Zip64 ? 20 : 0) + (e.Encrypted ? AesExtraLength : 0)));
         w.Write(e.Name);
         if (e.Zip64)
         {
@@ -53,12 +62,15 @@ internal static class ZipRecords
             w.Write(0L);
             w.Write(0L);
         }
+
+        if (e.Encrypted)
+            WriteAesExtra(w, e);
     });
 
     public static byte[] DataDescriptor(ZipEntryRecord e) => Build(w =>
     {
         w.Write(0x08074B50u);
-        w.Write(e.Crc32);
+        w.Write(e.Encrypted ? 0 : e.Crc32);
         if (e.Zip64)
         {
             w.Write(e.CompressedSize);
@@ -75,8 +87,9 @@ internal static class ZipRecords
     {
         // Only the values that do not fit go to the zip64 extra, in this order.
         long[] large = [.. new[] { e.Size, e.CompressedSize, e.Offset }.Where(v => v >= uint.MaxValue)];
-        var version = e.Zip64 || large.Length > 0 ? Zip64Version : Version;
-        var extraLength = (large.Length > 0 ? 4 + 8 * large.Length : 0) + (e.IndexLength > 0 ? 17 : 0);
+        var version = e.Encrypted ? AesVersion : e.Zip64 || large.Length > 0 ? Zip64Version : Version;
+        var extraLength = (large.Length > 0 ? 4 + 8 * large.Length : 0) + (e.IndexLength > 0 ? 17 : 0)
+            + (e.Encrypted ? AesExtraLength : 0);
 
         return Build(w =>
         {
@@ -85,9 +98,9 @@ internal static class ZipRecords
             w.Write(e.Unix ? UnixHost : (byte)0);
             w.Write(version);
             w.Write(e.Flags);
-            w.Write(e.Method);
+            w.Write(e.Encrypted ? WinZipAes.Method : e.Method);
             w.Write(e.DosDateTime);
-            w.Write(e.Crc32);
+            w.Write(e.Encrypted ? 0 : e.Crc32); // AE-2: the MAC stands for the CRC, which would leak content.
             w.Write(Cap(e.CompressedSize));
             w.Write(Cap(e.Size));
             w.Write((ushort)e.Name.Length);
@@ -114,6 +127,9 @@ internal static class ZipRecords
                 w.Write(e.IndexOffset);
                 w.Write(e.IndexLength);
             }
+
+            if (e.Encrypted)
+                WriteAesExtra(w, e);
         });
     }
 
@@ -148,6 +164,16 @@ internal static class ZipRecords
         w.Write(Cap(directoryOffset));
         w.Write((ushort)0); // comment length
     });
+
+    private static void WriteAesExtra(BinaryWriter w, ZipEntryRecord e)
+    {
+        w.Write(WinZipAes.ExtraId);
+        w.Write((ushort)7);
+        w.Write((ushort)2); // AE-2
+        w.Write("AE"u8);
+        w.Write((byte)3); // AES-256
+        w.Write(e.Method);
+    }
 
     private static uint Cap(long value) => (uint)Math.Min(value, uint.MaxValue);
 

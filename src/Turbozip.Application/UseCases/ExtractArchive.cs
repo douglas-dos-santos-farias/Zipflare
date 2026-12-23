@@ -25,6 +25,11 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
         return RunAsync(request.Archive, request.Password, request.Threads, progress, async (reader, extraction) =>
         {
             var plan = Plan(request, Select(reader.Entries, request.Only), warn);
+
+            // Opening checks the password: better refused before any folder is created.
+            if (plan.Files.Find(f => f.Entry.Encryption != EntryEncryption.None) is { Entry: { } encrypted })
+                reader.OpenEntry(encrypted).Dispose();
+
             foreach (var folder in plan.Folders)
                 files.CreateDirectory(folder);
 
@@ -192,7 +197,8 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
 
     private static void Finish(ArchiveEntry entry, IOutputFile output, uint crc)
     {
-        if (crc != entry.Crc32)
+        // Without one, reading the entry to its end has already authenticated it.
+        if (entry.HasCrc && crc != entry.Crc32)
             throw new TurbozipException(ErrorCode.CorruptArchive, $"CRC mismatch in '{entry.Name}'.");
 
         output.Commit(entry.Modified, entry.UnixMode);
@@ -297,8 +303,12 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
 
     private static void EnsureSupported(ArchiveEntry entry)
     {
-        if (entry.Encryption != EntryEncryption.None)
-            throw new TurbozipException(ErrorCode.UnsupportedFeature, $"'{entry.Name}' is encrypted, which is not supported yet.");
+        if (entry.Encryption == EntryEncryption.ZipCrypto)
+        {
+            throw new TurbozipException(
+                ErrorCode.UnsupportedFeature, $"'{entry.Name}' uses an encryption that is not supported yet.");
+        }
+
         if (entry.Method is not (EntryMethod.Store or EntryMethod.Deflate))
         {
             throw new TurbozipException(
