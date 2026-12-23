@@ -8,7 +8,7 @@ public static class EntryPath
         // Explicit checks: Path.IsPathRooted does not see drive letters or backslashes on Linux.
         if (string.IsNullOrEmpty(entryName)
             || entryName[0] is '/' or '\\'
-            || (entryName.Length >= 2 && entryName[1] == ':' && char.IsAsciiLetter(entryName[0]))
+            || IsDrivePath(entryName)
             || entryName.Contains('\0')
             || (OperatingSystem.IsWindows() && entryName.Split('/', '\\').Any(IsRewrittenByWindows)))
         {
@@ -27,6 +27,11 @@ public static class EntryPath
             ? full
             : throw Unsafe(entryName);
     }
+
+    /// <summary>"C:", "C:/x" or "C:\x". On Unix "a:b" is an ordinary name; Windows refuses any colon below.</summary>
+    private static bool IsDrivePath(string name) =>
+        name.Length >= 2 && name[1] == ':' && char.IsAsciiLetter(name[0])
+        && (name.Length == 2 || name[2] is '/' or '\\');
 
     /// <summary>Names Windows would turn into a device, an alternate stream or another name.</summary>
     private static bool IsRewrittenByWindows(string segment)
