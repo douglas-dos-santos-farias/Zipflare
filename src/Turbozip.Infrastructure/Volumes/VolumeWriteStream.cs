@@ -63,12 +63,19 @@ internal sealed class VolumeWriteStream : Stream
 
     public override void Flush() => _current.Flush();
 
-    /// <summary>Finishes the last volume. Disposing discards nothing: the temporaries are the owner's.</summary>
-    public override void Close()
+    /// <summary>Finishes the volume being written, on disk if asked to.</summary>
+    public void Complete()
     {
-        if (_current.CanWrite && _flushToDisk)
+        if (_flushToDisk)
             _current.Flush(flushToDisk: true);
         _current.Dispose();
+    }
+
+    /// <summary>Only releases the file: what is being discarded is not flushed. The temporaries are the owner's.</summary>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _current.Dispose();
     }
 
     public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
@@ -84,7 +91,7 @@ internal sealed class VolumeWriteStream : Stream
     // Only when there is data for the next volume, so there is never an empty one after the first.
     private void Roll()
     {
-        Close();
+        Complete();
         _current = Open();
     }
 

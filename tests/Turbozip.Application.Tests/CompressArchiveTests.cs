@@ -227,8 +227,9 @@ public sealed class CompressArchiveTests : IDisposable
         public Action? Creating { get; set; }
         public IReadOnlyList<SourceFile>? Entries { get; set; }
 
-        public IReadOnlyList<SourceFile> Scan(IReadOnlyList<string> inputs, string excludedPath, Action<string> warn) =>
-            Entries ?? _inner.Scan(inputs, excludedPath, warn);
+        public IReadOnlyList<SourceFile> Scan(
+            IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false) =>
+            Entries ?? _inner.Scan(inputs, excludedPath, warn, splitOutput);
 
         public Stream OpenRead(string path) => Open?.Invoke(path) ?? _inner.OpenRead(path);
 

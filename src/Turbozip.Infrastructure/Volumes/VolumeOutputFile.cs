@@ -32,6 +32,9 @@ public sealed class VolumeOutputFile : IOutputFile
 
     public Stream Stream => _stream;
 
+    /// <summary>How the old set is moved aside and back; replaced in tests to stand for a locked file.</summary>
+    internal Action<string, string> Move { get; init; } = File.Move;
+
     /// <summary>True when any volume of <paramref name="basePath"/> is there, the first or a higher one.</summary>
     public static bool Exists(string basePath)
     {
@@ -61,7 +64,7 @@ public sealed class VolumeOutputFile : IOutputFile
 
         try
         {
-            _stream.Close();
+            _stream.Complete();
             foreach (var temporary in _stream.Temporaries)
             {
                 if (modified is { } time)
@@ -109,7 +112,7 @@ public sealed class VolumeOutputFile : IOutputFile
                     if (File.Exists(part))
                     {
                         var backup = $"{part}.{Guid.NewGuid():N}.tmp";
-                        File.Move(part, backup);
+                        Move(part, backup);
                         backups.Add((part, backup));
                     }
                     else if (number > count)
@@ -126,28 +129,37 @@ public sealed class VolumeOutputFile : IOutputFile
                 placed.Add(part);
             }
         }
-        catch
+        catch (Exception e)
         {
-            placed.ForEach(File.Delete);
+            // Every step is attempted: one locked file must not leave the rest of the old set under other names.
+            placed.ForEach(TryDelete);
 
             // .001 goes back last. A backup that cannot be restored stays on disk.
+            var stranded = new List<string>();
             for (var i = backups.Count - 1; i >= 0; i--)
-                File.Move(backups[i].Backup, backups[i].Original);
-            throw;
+            {
+                try
+                {
+                    Move(backups[i].Backup, backups[i].Original);
+                }
+                catch (Exception restore) when (restore is IOException or UnauthorizedAccessException)
+                {
+                    stranded.Add(Path.GetFileName(backups[i].Backup));
+                }
+            }
+
+            if (stranded.Count == 0)
+                throw;
+
+            throw new TurbozipException(
+                (e as TurbozipException)?.Code ?? ErrorCode.Failure,
+                $"{e.Message} Previous volumes could not be restored and are kept as: '{string.Join("', '", stranded)}'.",
+                e);
         }
 
         _closed = true;
-        foreach (var (_, backup) in backups)
-        {
-            try
-            {
-                File.Delete(backup);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // The new set is in place: a leftover temporary is not a failure.
-            }
-        }
+        // The new set is in place: a leftover temporary is not a failure.
+        backups.ForEach(b => TryDelete(b.Backup));
     }
 
     private void Discard()
@@ -155,8 +167,20 @@ public sealed class VolumeOutputFile : IOutputFile
         if (_closed)
             return;
 
+        // Nothing here may throw: it would hide the error that led here.
         _stream.Dispose();
-        _stream.Temporaries.ForEach(File.Delete);
+        _stream.Temporaries.ForEach(TryDelete);
         _closed = true;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 }

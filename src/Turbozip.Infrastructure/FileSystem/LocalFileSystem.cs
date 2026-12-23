@@ -12,7 +12,8 @@ public sealed partial class LocalFileSystem : IFileSystem
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
-    public IReadOnlyList<SourceFile> Scan(IReadOnlyList<string> inputs, string excludedPath, Action<string> warn)
+    public IReadOnlyList<SourceFile> Scan(
+        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false)
     {
         var excluded = Path.GetFullPath(excludedPath);
         var found = new List<SourceFile>();
@@ -25,7 +26,7 @@ public sealed partial class LocalFileSystem : IFileSystem
                 throw new TurbozipException(ErrorCode.Failure, $"Input not found: '{input}'.");
 
             // Leaving it out would archive less than asked, possibly nothing, over the user's only copy.
-            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded) is not null)
+            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded, splitOutput) is not null)
                 throw new TurbozipException(ErrorCode.Usage, $"Input is the output file or one of its volumes: '{input}'.");
 
             // A drive root has no name of its own: its contents go to the top of the archive.
@@ -50,7 +51,7 @@ public sealed partial class LocalFileSystem : IFileSystem
                 return;
             }
 
-            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded) is { } suffix)
+            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded, splitOutput) is { } suffix)
             {
                 // A volume may also be a file of the user's that happens to be named like one.
                 if (suffix.Length > 0 && !suffix.Value.EndsWith(".tmp", PathComparison))
@@ -103,11 +104,13 @@ public sealed partial class LocalFileSystem : IFileSystem
     /// <summary>
     /// Null unless the path is the output itself, a volume of it (.001 and up) or a temporary of either;
     /// otherwise what follows the output's name, matched: a volume number, a temporary's tail, both or nothing.
+    /// A split output never writes the bare name, so nothing following it is not a match then.
     /// </summary>
-    private static Match? OutputSuffixOf(string path, string output) =>
+    private static Match? OutputSuffixOf(string path, string output, bool splitOutput) =>
         path.StartsWith(output, PathComparison) && OutputSuffix().Match(path, output.Length) is { Success: true } match
-            ? match
-            : null;
+            && (match.Length > 0 || !splitOutput)
+                ? match
+                : null;
 
     [GeneratedRegex(@"\G(\.[0-9]{3,})?(\.[0-9a-f]{32}\.tmp)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OutputSuffix();

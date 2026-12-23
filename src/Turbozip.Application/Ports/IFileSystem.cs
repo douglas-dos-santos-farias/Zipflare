@@ -9,9 +9,11 @@ public interface IFileSystem
     /// <summary>
     /// Files and folders under <paramref name="inputs"/>, named relative to each input's parent with '/'.
     /// Links are reported to <paramref name="warn"/> and skipped; <paramref name="excludedPath"/>,
-    /// its volumes and temporaries are left out silently.
+    /// its volumes and temporaries are left out silently. With <paramref name="splitOutput"/> only volumes are
+    /// written, so a file at <paramref name="excludedPath"/> itself is an ordinary input.
     /// </summary>
-    IReadOnlyList<SourceFile> Scan(IReadOnlyList<string> inputs, string excludedPath, Action<string> warn);
+    IReadOnlyList<SourceFile> Scan(
+        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false);
 
     Stream OpenRead(string path);
 

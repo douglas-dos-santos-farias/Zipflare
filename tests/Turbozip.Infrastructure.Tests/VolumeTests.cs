@@ -190,5 +190,71 @@ public sealed class VolumeTests : IDisposable
         AssertOld(2, 3, 4);
     }
 
+    [Fact]
+    public async Task Rollback_ContinuesPastALockedBackup_AndNamesIt()
+    {
+        Old(2, 3, 4);
+        Directory.CreateDirectory(Base + ".001"); // the last rename fails
+
+        TurbozipException error;
+        await using (var output = new VolumeOutputFile(Base, Size, OverwritePolicy.Overwrite)
+        {
+            Move = (source, destination) =>
+            {
+                if (destination == Base + ".003")
+                    throw new IOException("locked");
+                File.Move(source, destination);
+            },
+        })
+        {
+            await output.Stream.WriteAsync(Data(250));
+            error = Assert.Throws<TurbozipException>(() => output.Commit(null, null));
+        }
+
+        var backup = Assert.Single(Directory.GetFiles(_folder, "*.tmp"));
+        Assert.Equal("old 3", File.ReadAllText(backup));
+        Assert.Equal(ErrorCode.Failure, error.Code);
+        Assert.Contains(Path.GetFileName(backup), error.Message);
+        Assert.NotNull(error.InnerException);
+        Assert.NotEqual("locked", error.InnerException.Message);
+        AssertOld(2, 4);
+        Assert.False(File.Exists(Base + ".003"));
+    }
+
+    // A directory where a temporary was: deleting it throws on every system.
+    private string BlockFirstTemporary()
+    {
+        var first = Assert.Single(Directory.GetFiles(_folder, "x.zip.001.*.tmp"));
+        File.Delete(first);
+        Directory.CreateDirectory(first);
+        return Path.GetFileName(first);
+    }
+
+    [Fact]
+    public async Task Discard_AttemptsEveryTemporary()
+    {
+        var output = new VolumeOutputFile(Base, Size, OverwritePolicy.Fail);
+        await output.Stream.WriteAsync(Data(350));
+        var blocked = BlockFirstTemporary();
+
+        await output.DisposeAsync();
+
+        Assert.Equal([blocked], Names());
+    }
+
+    [Fact]
+    public async Task Discard_DoesNotMaskTheCommitError()
+    {
+        await using var output = new VolumeOutputFile(Base, Size, OverwritePolicy.Fail);
+        await output.Stream.WriteAsync(Data(350));
+        BlockFirstTemporary();
+        Old(2);
+
+        var error = Assert.Throws<TurbozipException>(() => output.Commit(null, null));
+
+        Assert.Equal(ErrorCode.DestinationExists, error.Code);
+        Assert.Equal(2, Names().Length); // the old part and what could not be deleted
+    }
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 }

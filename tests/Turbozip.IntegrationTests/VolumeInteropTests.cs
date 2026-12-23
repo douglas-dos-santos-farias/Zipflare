@@ -100,6 +100,31 @@ public sealed class VolumeInteropTests : IDisposable
         Assert.Contains(warnings, w => w.Contains("Skipping"));
     }
 
+    [Theory]
+    [InlineData(false)] // the folder that holds it
+    [InlineData(true)] // named explicitly
+    public async Task SplitOutput_ArchivesTheUsersBareZip(bool explicitInput)
+    {
+        var tree = Tree();
+        File.WriteAllText(Path.Combine(tree, "x.zip"), "mine");
+        File.WriteAllText(Path.Combine(tree, "x.zip.001"), "a volume");
+        var output = Path.Combine(tree, "x.zip");
+        var warnings = new List<string>();
+
+        // Overwrite: the previous x.zip.001 is the set being replaced.
+        await new CompressArchive(_files, _codec, new ZipArchiveWriterFactory(_files)).ExecuteAsync(
+            new CompressRequest(
+                [explicitInput ? output : tree], output,
+                new CompressionSettings(VolumeSize: CompressionSettings.MinVolumeSize), Overwrite: OverwritePolicy.Overwrite),
+            null, warnings.Add, default);
+
+        await Extract(output + ".001", At("out", ""));
+        Assert.Equal("mine", File.ReadAllText(explicitInput ? At("out", "x.zip") : At("out", "tree", "x.zip")));
+        Assert.Equal("mine", File.ReadAllText(output));
+        Assert.False(File.Exists(At("out", "tree", "x.zip.001")));
+        Assert.Equal(explicitInput ? 0 : 1, warnings.Count);
+    }
+
     [Fact]
     public async Task Cancelled_LeavesNothing()
     {
