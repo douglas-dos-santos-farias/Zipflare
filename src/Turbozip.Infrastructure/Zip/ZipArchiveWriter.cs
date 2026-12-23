@@ -24,8 +24,12 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
     private long _position;
     private bool _completed;
 
+    // After a failed write the stream holds an unknown part of the data, so nothing more can be added or committed.
+    private bool _failed;
+
     public async ValueTask BeginEntryAsync(EntrySource e, CancellationToken ct)
     {
+        ThrowIfFailed();
         if (_completed || _current is not null)
             throw new InvalidOperationException("The previous entry or the archive is already finished or still open.");
 
@@ -95,6 +99,7 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
 
     public async ValueTask CompleteAsync(CancellationToken ct)
     {
+        ThrowIfFailed();
         if (_completed || _current is not null)
             throw new InvalidOperationException("The archive is already finished or an entry is still open.");
 
@@ -111,18 +116,46 @@ public sealed class ZipArchiveWriter(IOutputFile output, int blockSize) : IArchi
             await WriteAsync(ZipRecords.CentralHeader(entry), ct).ConfigureAwait(false);
 
         await WriteAsync(ZipRecords.End(_entries.Count, directoryOffset, _position - directoryOffset), ct).ConfigureAwait(false);
-        await output.Stream.FlushAsync(ct).ConfigureAwait(false);
-        output.Commit(null, null);
+        try
+        {
+            await output.Stream.FlushAsync(ct).ConfigureAwait(false);
+            output.Commit(null, null);
+        }
+        catch
+        {
+            _failed = true;
+            throw;
+        }
+
         _completed = true;
     }
 
     public ValueTask DisposeAsync() => output.DisposeAsync();
 
-    private ZipEntryRecord Current() => _current ?? throw new InvalidOperationException("No entry is open.");
+    private ZipEntryRecord Current()
+    {
+        ThrowIfFailed();
+        return _current ?? throw new InvalidOperationException("No entry is open.");
+    }
+
+    private void ThrowIfFailed()
+    {
+        if (_failed)
+            throw new InvalidOperationException("A previous write failed; the archive cannot be completed.");
+    }
 
     private async ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken ct)
     {
-        await output.Stream.WriteAsync(data, ct).ConfigureAwait(false);
+        try
+        {
+            await output.Stream.WriteAsync(data, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            _failed = true;
+            throw;
+        }
+
         _position += data.Length;
     }
 }

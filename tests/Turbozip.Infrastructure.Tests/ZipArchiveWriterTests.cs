@@ -232,6 +232,67 @@ public class ZipArchiveWriterTests
         Assert.False(_output.Committed);
     }
 
+    [Theory]
+    [InlineData(1)] // local header
+    [InlineData(2)] // block
+    [InlineData(3)] // data descriptor
+    [InlineData(4)] // central directory
+    [InlineData(5)] // end record
+    [InlineData(6)] // flush
+    public async Task FailedWrite_PoisonsTheWriter(int failingCall)
+    {
+        var output = new FakeOutput(new FailOnceStream(failingCall));
+        await using var writer = new ZipArchiveWriter(output, BlockSize);
+        async Task WriteAll()
+        {
+            await Add(writer, "file", Data(10));
+            await writer.CompleteAsync(Ct);
+        }
+
+        await Assert.ThrowsAsync<IOException>(WriteAll);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await writer.EndEntryAsync(Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await writer.BeginEntryAsync(File("next", 0), Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await writer.CompleteAsync(Ct));
+        Assert.False(output.Committed);
+    }
+
+    [Fact]
+    public async Task FailedCommit_IsNotRetried()
+    {
+        var output = new FakeOutput { FailCommit = true };
+        await using var writer = new ZipArchiveWriter(output, BlockSize);
+        await Assert.ThrowsAsync<IOException>(async () => await writer.CompleteAsync(Ct));
+        output.FailCommit = false;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await writer.CompleteAsync(Ct));
+        Assert.False(output.Committed);
+    }
+
+    /// <summary>Throws on the given write or flush, once.</summary>
+    private sealed class FailOnceStream(int failingCall) : MemoryStream
+    {
+        private int _calls;
+
+        private void Count()
+        {
+            if (++_calls == failingCall)
+                throw new IOException("disk full");
+        }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Count();
+            return base.WriteAsync(buffer, cancellationToken);
+        }
+
+        public override Task FlushAsync(CancellationToken cancellationToken)
+        {
+            Count();
+            return Task.CompletedTask;
+        }
+    }
+
     private static Dictionary<string, (long Compressed, long Uncompressed, (long Offset, int Length)? Index)> CentralDirectory(byte[] zip)
     {
         var result = new Dictionary<string, (long, long, (long, int)?)>();
@@ -268,7 +329,14 @@ public class ZipArchiveWriterTests
         public bool Committed { get; private set; }
         public bool Disposed { get; private set; }
 
-        public void Commit(DateTimeOffset? modified, int? unixMode) => Committed = true;
+        public bool FailCommit { get; set; }
+
+        public void Commit(DateTimeOffset? modified, int? unixMode)
+        {
+            if (FailCommit)
+                throw new IOException("rename failed");
+            Committed = true;
+        }
 
         public ValueTask DisposeAsync()
         {
