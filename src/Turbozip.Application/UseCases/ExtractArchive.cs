@@ -199,7 +199,10 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
     {
         // Without one, reading the entry to its end has already authenticated it.
         if (entry.HasCrc && crc != entry.Crc32)
-            throw new TurbozipException(ErrorCode.CorruptArchive, $"CRC mismatch in '{entry.Name}'.");
+            throw new TurbozipException(
+                ErrorCode.CorruptArchive,
+                $"CRC mismatch in '{entry.Name}'."
+                    + (entry.Encryption == EntryEncryption.ZipCrypto ? " The password may be wrong." : ""));
 
         output.Commit(entry.Modified, entry.UnixMode);
     }
@@ -303,16 +306,17 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
 
     private static void EnsureSupported(ArchiveEntry entry)
     {
-        if (entry.Encryption == EntryEncryption.ZipCrypto)
+        if (!entry.HasSupportedEncryption)
         {
             throw new TurbozipException(
-                ErrorCode.UnsupportedFeature, $"'{entry.Name}' uses an encryption that is not supported yet.");
+                ErrorCode.UnsupportedFeature, $"'{entry.Name}' uses an encryption that is not supported.");
         }
 
-        if (entry.Method is not (EntryMethod.Store or EntryMethod.Deflate))
+        if (!entry.HasSupportedMethod)
         {
             throw new TurbozipException(
-                ErrorCode.UnsupportedFeature, $"'{entry.Name}' uses compression method {(int)entry.Method}, which is not supported.");
+                ErrorCode.UnsupportedFeature, $"'{entry.Name}' uses compression method {(int)entry.Method}, which is not supported"
+                    + (entry.Method == EntryMethod.Deflate64 ? " with encryption." : "."));
         }
     }
 

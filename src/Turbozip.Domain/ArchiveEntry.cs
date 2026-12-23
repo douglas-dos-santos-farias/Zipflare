@@ -14,6 +14,9 @@ public enum EntryEncryption
 
     /// <summary>WinZip AES. Archives from other tools may use 128 or 192-bit keys, read all the same.</summary>
     Aes256,
+
+    /// <summary>PKWARE strong encryption and whatever else cannot be read.</summary>
+    Unsupported,
 }
 
 public enum OverwritePolicy
@@ -34,4 +37,11 @@ public record ArchiveEntry(
     bool IsDirectory,
     EntryMethod Method,
     EntryEncryption Encryption,
-    bool HasCrc = true);
+    bool HasCrc = true)
+{
+    public bool HasSupportedEncryption => Encryption != EntryEncryption.Unsupported;
+
+    /// <summary>Deflate64 is read only without encryption.</summary>
+    public bool HasSupportedMethod => Method is EntryMethod.Store or EntryMethod.Deflate
+        || (Method == EntryMethod.Deflate64 && Encryption == EntryEncryption.None);
+}
