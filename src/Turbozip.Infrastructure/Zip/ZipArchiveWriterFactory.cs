@@ -1,5 +1,6 @@
 using Turbozip.Application.Ports;
 using Turbozip.Domain;
+using Turbozip.Infrastructure.Volumes;
 
 namespace Turbozip.Infrastructure.Zip;
 
@@ -7,12 +8,13 @@ public sealed class ZipArchiveWriterFactory(IFileSystem files) : IArchiveWriterF
 {
     public IArchiveWriter? Create(string path, CompressionSettings settings, string? password, OverwritePolicy policy)
     {
-        // Refused, never ignored: the user would take the result for an encrypted or split archive.
+        // Refused, never ignored: the user would take the result for an encrypted archive.
         if (password is not null)
             throw new TurbozipException(ErrorCode.UnsupportedFeature, "Encryption is not supported yet.");
-        if (settings.VolumeSize is not null)
-            throw new TurbozipException(ErrorCode.UnsupportedFeature, "Volumes are not supported yet.");
 
-        return files.CreateOutput(path, policy) is { } output ? new ZipArchiveWriter(output, settings.BlockSize) : null;
+        var output = settings.VolumeSize is not { } size ? files.CreateOutput(path, policy)
+            : policy == OverwritePolicy.Skip && VolumeOutputFile.Exists(path) ? null
+            : new VolumeOutputFile(path, size, policy);
+        return output is null ? null : new ZipArchiveWriter(output, settings.BlockSize);
     }
 }

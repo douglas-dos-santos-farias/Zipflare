@@ -255,7 +255,7 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
             EnsureSupported(entry);
 
             // Only Skip leaves the archive alone on its own.
-            if (request.Overwrite == OverwritePolicy.Overwrite && comparer.Equals(path, archive))
+            if (request.Overwrite == OverwritePolicy.Overwrite && IsPartOf(path, archive, comparer))
                 throw new TurbozipException(ErrorCode.DestinationExists, $"'{entry.Name}' would overwrite the archive itself.");
 
             // Duplicates are settled here: left to the parallel writes, the winner would be random.
@@ -279,6 +279,20 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
         }
 
         return plan;
+    }
+
+    /// <summary>The archive or, when it is split (x.001), any of its volumes: only some are open at a time.</summary>
+    private static bool IsPartOf(string path, string archive, StringComparer comparer)
+    {
+        if (comparer.Equals(path, archive))
+            return true;
+        if (!archive.EndsWith(".001", StringComparison.Ordinal))
+            return false;
+
+        var prefix = archive.Length - 3; // up to the dot
+        return path.Length >= archive.Length
+            && comparer.Equals(path[..prefix], archive[..prefix])
+            && path.AsSpan(prefix).IndexOfAnyExceptInRange('0', '9') < 0;
     }
 
     private static void EnsureSupported(ArchiveEntry entry)

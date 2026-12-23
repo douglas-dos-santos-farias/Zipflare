@@ -191,12 +191,10 @@ public sealed class CompressArchiveTests : IDisposable
         await Fails(ErrorCode.Usage, _root);
     }
 
-    [Theory]
-    [InlineData("secret", null)]
-    [InlineData(null, 1L << 20)]
-    public async Task UnsupportedOptions_WriteNothing(string? password, long? volumeSize)
+    [Fact]
+    public async Task Password_IsUnsupported_AndWritesNothing()
     {
-        var request = new CompressRequest([Write("a.bin", [1])], Output, new CompressionSettings(VolumeSize: volumeSize), password);
+        var request = new CompressRequest([Write("a.bin", [1])], Output, new CompressionSettings(), "secret");
 
         var error = await Assert.ThrowsAsync<TurbozipException>(() => Run(request));
 

@@ -71,7 +71,7 @@ internal sealed class AtomicOutputFile : IOutputFile
         {
             try
             {
-                MoveWithoutOverwriting();
+                MoveWithoutOverwriting(_temporary, _destination);
             }
             catch (IOException e) when (Path.Exists(_destination))
             {
@@ -85,24 +85,24 @@ internal sealed class AtomicOutputFile : IOutputFile
         _closed = true;
     }
 
-    private void MoveWithoutOverwriting()
+    internal static void MoveWithoutOverwriting(string source, string destination)
     {
         if (OperatingSystem.IsWindows())
         {
-            File.Move(_temporary, _destination, overwrite: false);
+            File.Move(source, destination, overwrite: false);
             return;
         }
 
         // On Unix, File.Move may check and then rename, replacing a file created in between.
         // Claiming the name with an exclusive create is atomic; the rename then replaces only our own placeholder.
-        new FileStream(_destination, FileMode.CreateNew).Dispose();
+        new FileStream(destination, FileMode.CreateNew).Dispose();
         try
         {
-            File.Move(_temporary, _destination, overwrite: true);
+            File.Move(source, destination, overwrite: true);
         }
         catch
         {
-            File.Delete(_destination);
+            File.Delete(destination);
             throw;
         }
     }
