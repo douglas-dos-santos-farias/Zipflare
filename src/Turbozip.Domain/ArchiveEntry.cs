@@ -12,8 +12,8 @@ public enum EntryEncryption
     None,
     ZipCrypto,
 
-    /// <summary>WinZip AES. Archives from other tools may use 128 or 192-bit keys, read all the same.</summary>
-    Aes256,
+    /// <summary>WinZip AES: 256-bit keys when we write; 128 and 192-bit ones are read all the same.</summary>
+    Aes,
 
     /// <summary>PKWARE strong encryption and whatever else cannot be read.</summary>
     Unsupported,

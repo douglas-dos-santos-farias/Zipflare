@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Turbozip.Infrastructure\Turbozip.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Turbozip.Cli\Turbozip.Cli.csproj" />
   </ItemGroup>
 
 </Project>

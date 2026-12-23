@@ -62,7 +62,7 @@ public sealed class ZipArchiveReader : IArchiveReader
         var location = _locations[e];
         // The index counts the deflate bytes only.
         var compressedSize = e.CompressedSize - location.Overhead;
-        if (e.Method != EntryMethod.Deflate || e.Encryption is not (EntryEncryption.None or EntryEncryption.Aes256)
+        if (e.Method != EntryMethod.Deflate || e.Encryption is not (EntryEncryption.None or EntryEncryption.Aes)
             || location.IndexOffset < 0
             || location.IndexLength <= 0
             // No valid index is longer than one size per smallest block, plus header and checksum.
@@ -146,7 +146,7 @@ public sealed class ZipArchiveReader : IArchiveReader
             }
 
             stream.Position = location.DataOffset;
-            if (e.Encryption == EntryEncryption.Aes256)
+            if (e.Encryption == EntryEncryption.Aes)
                 decryption = Unlock(stream, e, location.SaltLength);
 
             Span<byte> header = stackalloc byte[ZipCryptoStream.HeaderLength];
@@ -339,7 +339,7 @@ public sealed class ZipArchiveReader : IArchiveReader
             else if (id == WinZipAes.ExtraId && method == WinZipAes.Method && (flags & 0x41) == 1
                 && field.Length == 7 && U16(field) is 1 or 2 && field[2..4].SequenceEqual("AE"u8) && field[4] is 1 or 2 or 3)
             {
-                encryption = EntryEncryption.Aes256;
+                encryption = EntryEncryption.Aes;
                 hasCrc = U16(field) == 1;
                 saltLength = 4 + 4 * field[4];
                 method = U16(field[5..]);

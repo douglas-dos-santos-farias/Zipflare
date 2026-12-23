@@ -35,6 +35,7 @@ public sealed class CompressArchive(IFileSystem files, IBlockCodec codec, IArchi
 
             var total = sources.Sum(s => s.Entry.Size);
             long processed = 0;
+            progress?.Report(new ProgressInfo(0, total, ""));
 
             // One pipeline for every block of every file, so small files compress in parallel with each other.
             await OrderedPipeline.RunAsync(

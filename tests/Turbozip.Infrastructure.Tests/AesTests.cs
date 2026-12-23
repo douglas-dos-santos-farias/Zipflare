@@ -117,7 +117,7 @@ public sealed class AesTests : IDisposable
         Assert.Equal(99, zip[header + 10]);
         Assert.Equal(0u, BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(header + 16)));
         var entry = Assert.Single(new ListArchive(new ZipArchiveReaderFactory()).Execute(Zip));
-        Assert.Equal(EntryEncryption.Aes256, entry.Encryption);
+        Assert.Equal(EntryEncryption.Aes, entry.Encryption);
         Assert.Equal(length == 0 ? EntryMethod.Store : EntryMethod.Deflate, entry.Method);
         if (length > BlockSize)
         {

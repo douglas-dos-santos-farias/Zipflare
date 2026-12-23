@@ -98,6 +98,7 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
         var total = entries.Aggregate(0L, (sum, e) => sum > long.MaxValue - e.Size ? long.MaxValue : sum + e.Size);
         long processed = 0;
         var gate = new Lock();
+        progress?.Report(new ProgressInfo(0, total, ""));
         void Report(ArchiveEntry entry, long bytes)
         {
             lock (gate)

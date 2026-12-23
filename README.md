@@ -1,12 +1,87 @@
 # Turbozip
 
-Parallel ZIP tool for .NET 10. Work in progress.
+Compactador ZIP paralelo para .NET 10: comprime e extrai arquivos grandes usando todos os núcleos e lendo a entrada uma única vez. Gera ZIP (Zip64) padrão, que outras ferramentas abrem. "Turbozip" é um codinome.
+
+## Uso
+
+```
+turbozip compress <entradas...> -o <arquivo.zip> [--level 0-9] [--threads N] [--block-size 1m]
+                  [--volume-size 100m] [--encrypt] [--overwrite | --skip-existing]
+                  [--json] [--password-stdin]
+turbozip extract <arquivo.zip> -d <pasta> [--threads N] [--include <nome>...]
+                  [--overwrite | --skip-existing] [--json] [--password-stdin]
+turbozip list <arquivo.zip> [--json]
+turbozip test <arquivo.zip> [--json] [--password-stdin]
+```
+
+Exemplos:
+
+```
+turbozip compress dados.db -o dados.zip
+turbozip compress fotos -o fotos.zip --volume-size 100m --encrypt
+turbozip extract fotos.zip.001 -d restaurado
+```
+
+- Tamanhos são em bytes ou com sufixo binário `k`, `m`, `g`. `--block-size` vai de 64k a 16m; `--volume-size` começa em 64k.
+- Com `--volume-size` são gerados `nome.zip.001`, `.002`...; para ler, informe o `.001`.
+- Sem `--overwrite` ou `--skip-existing`, um destino que já existe é um erro.
+- `--include` recebe nomes como aparecem em `list`; o nome de uma pasta inclui o que está dentro dela.
+- Entradas que começam com `-` devem ser escritas como `./-nome`.
+- A senha nunca é aceita como argumento: é pedida sem eco no terminal ou lida da entrada padrão (`--password-stdin`).
+
+## Avisos
+
+- **Os nomes dos arquivos continuam visíveis** em um ZIP com senha: qualquer pessoa pode listar o conteúdo.
+- **A proteção por senha do ZIP (WinZip AES-256) deriva a chave com PBKDF2 de apenas 1.000 iterações**, o que é fraco contra ataques de dicionário. Use uma senha longa e aleatória.
+- **Um banco de dados em uso não tem consistência garantida.** O arquivo é lido enquanto outro processo pode estar escrevendo nele; pare o banco ou compacte um backup/snapshot.
+- Para gravar, a senha só pode ter caracteres ASCII imprimíveis (acentos impediriam outras ferramentas de abrir o arquivo).
+- ZipCrypto e Deflate64 são apenas lidos, e Deflate64 somente sem senha.
+- Links simbólicos são ignorados com um aviso.
+
+## Códigos de saída
+
+| Código | Significado |
+|---|---|
+| 0 | sucesso |
+| 1 | falha (inclui destino existente, recurso não suportado e caminho inseguro) |
+| 2 | erro de uso |
+| 3 | senha errada ou ausente |
+| 4 | arquivo corrompido |
+| 5 | cancelado |
+
+`Ctrl+C` cancela a operação e apaga os arquivos temporários.
+
+## Protocolo `--json`
+
+A saída padrão traz um objeto JSON por linha, todos com `"v":1` e `"type"`:
+
+| `type` | Campos |
+|---|---|
+| `start` | `totalBytes` |
+| `progress` | `bytes`, `totalBytes`, `entry`, `bytesPerSecond` (no máximo um a cada 100 ms) |
+| `entry` | `name`, `size`, `compressedSize`, `modified` (ISO 8601), `encrypted` (booleano); só em `list` |
+| `warning` | `message` |
+| `error` | `code`, `message` |
+| `done` | `elapsedMs` |
+
+- Uma operação bem-sucedida emite `start`, depois `progress`/`entry`/`warning`, e termina com `done`. Avisos podem vir antes do `start`.
+- Uma falha termina com `error`, sem `done`, e pode não ter `start`.
+- Um `progress` de 100% não é garantido: o fim é o `done`.
+- `code` é um destes: `failure`, `usage`, `wrongPassword`, `corruptArchive`, `unsupportedFeature`, `unsafePath`, `destinationExists`, `cancelled`.
+
+Com `--password-stdin` (em UTF-8), a primeira linha é a senha, vazia se não houver; envie-a sempre. Depois dela, uma linha `cancel` cancela a operação.
+
+## Desenvolvimento
 
 ```
 dotnet build -c Release
 dotnet test -c Release
+dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o publish   # ou linux-x64
 ```
 
-Integration tests need 7-Zip: set `TURBOZIP_7Z`, put `7z` on the PATH, or install it in `C:\Program Files\7-Zip`.
+- Os testes de integração precisam do 7-Zip: defina `TURBOZIP_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
+- `TURBOZIP_EXE` faz os testes da CLI rodarem contra um executável publicado.
+- `TURBOZIP_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).
+- A publicação Native AOT exige o compilador C++ da plataforma (no Windows, as ferramentas de build do Visual Studio).
 
-License: MIT.
+Licença: MIT.
