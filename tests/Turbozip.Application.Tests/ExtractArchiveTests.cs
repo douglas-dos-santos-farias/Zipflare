@@ -356,7 +356,6 @@ public sealed class ExtractArchiveTests : IDisposable
     public async Task ZipCryptoEntries_AreUnsupported_EvenWithAPassword()
     {
         BclZip(("a", Data(5), 0));
-        
         Patch(b => b[Directory_(b) + 8] |= 1);
         await Fails(ErrorCode.UnsupportedFeature, new ExtractRequest(Zip, Out, Password: "x"));
         Assert.Empty(Extracted());

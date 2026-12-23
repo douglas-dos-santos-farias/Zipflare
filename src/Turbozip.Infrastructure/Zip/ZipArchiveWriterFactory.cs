@@ -9,7 +9,7 @@ public sealed class ZipArchiveWriterFactory(IFileSystem files) : IArchiveWriterF
 {
     public IArchiveWriter? Create(string path, CompressionSettings settings, string? password, OverwritePolicy policy)
     {
-        WinZipAes.EnsureNotEmpty(password);
+        WinZipAes.EnsureWritable(password);
 
         var output = settings.VolumeSize is not { } size ? files.CreateOutput(path, policy)
             : policy == OverwritePolicy.Skip && VolumeOutputFile.Exists(path) ? null

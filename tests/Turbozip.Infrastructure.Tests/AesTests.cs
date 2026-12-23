@@ -159,6 +159,9 @@ public sealed class AesTests : IDisposable
         await Fails(ErrorCode.CorruptArchive, () => Extract(Password));
         await Fails(ErrorCode.CorruptArchive, () => Test(Password));
         AssertNothingExtracted();
+        // The 2-byte verifier lets some wrong passwords through to here.
+        if (inMac)
+            Assert.Contains("password", (await Assert.ThrowsAsync<TurbozipException>(() => Test(Password))).Message);
     }
 
     [Theory]
@@ -213,6 +216,41 @@ public sealed class AesTests : IDisposable
         await Extract(Password);
 
         Assert.Equal(Data(8 * BlockSize), File.ReadAllBytes(Path.Combine(Out, "file")));
+    }
+
+    [Theory]
+    [InlineData("senha\u00e7")]
+    [InlineData("tab\there")]
+    [InlineData("del\u007f")]
+    public async Task NonPrintableAsciiPassword_IsRefusedOnWrite_AndAcceptedOnRead(string password)
+    {
+        var error = await Assert.ThrowsAsync<TurbozipException>(() => Compress(password, ("file", [1])));
+        Assert.Equal(ErrorCode.Usage, error.Code);
+        Assert.DoesNotContain(password, error.ToString());
+        Assert.False(File.Exists(Zip));
+
+        await Compress(Password, ("file", [1]));
+        await Fails(ErrorCode.WrongPassword, () => Test(password));
+    }
+
+    [Fact]
+    public async Task PrintableAsciiBounds_AreAccepted()
+    {
+        await Compress(" ~", ("file", [1]));
+
+        await Test(" ~");
+    }
+
+    [Fact]
+    public async Task LoneSurrogatePassword_IsAUsageError_ThatRevealsNothing()
+    {
+        await Compress(Password, ("file", [1]));
+
+        var error = await Assert.ThrowsAsync<TurbozipException>(() => Test("ab\ud800"));
+
+        Assert.Equal(ErrorCode.Usage, error.Code);
+        Assert.Null(error.InnerException);
+        Assert.DoesNotContain("D800", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

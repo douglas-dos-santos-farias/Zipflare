@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Turbozip.Domain;
 
 namespace Turbozip.Infrastructure.Crypto;
@@ -19,8 +20,29 @@ public static class WinZipAes
     public static (byte[] EncryptionKey, byte[] MacKey, byte[] Verifier) Derive(string password, ReadOnlySpan<byte> salt)
     {
         var length = salt.Length * 2;
-        var keys = Rfc2898DeriveBytes.Pbkdf2(password, salt, 1000, HashAlgorithmName.SHA1, 2 * length + VerifierLength);
+        byte[] keys;
+        try
+        {
+            keys = Rfc2898DeriveBytes.Pbkdf2(password, salt, 1000, HashAlgorithmName.SHA1, 2 * length + VerifierLength);
+        }
+        catch (EncoderFallbackException)
+        {
+            // Not kept as the inner exception: its message quotes part of the password.
+            throw new TurbozipException(ErrorCode.Usage, "The password is not valid text.");
+        }
+
         return (keys[..length], keys[length..(2 * length)], keys[(2 * length)..]);
+    }
+
+    /// <summary>For writing: 7-Zip cannot open an archive whose password goes beyond printable ASCII.</summary>
+    public static void EnsureWritable(string? password)
+    {
+        EnsureNotEmpty(password);
+        if (password.AsSpan().ContainsAnyExceptInRange(' ', '~'))
+        {
+            throw new TurbozipException(
+                ErrorCode.Usage, "The password may only have printable ASCII characters: other tools could not open the archive.");
+        }
     }
 
     public static void EnsureNotEmpty(string? password)

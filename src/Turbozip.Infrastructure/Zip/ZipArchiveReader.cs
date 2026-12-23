@@ -442,7 +442,7 @@ public sealed class ZipArchiveReader : IArchiveReader
             mac.GetCurrentHash(computed);
             stream.Position -= stored.Length;
             if (!CryptographicOperations.FixedTimeEquals(stored, computed[..stored.Length]))
-                throw Corrupt($"'{name}' failed authentication: the data was changed or damaged.");
+                throw Corrupt($"'{name}' failed authentication: the data was changed or damaged, or the password is wrong.");
         }
 
         public void Dispose() => mac.Dispose();
