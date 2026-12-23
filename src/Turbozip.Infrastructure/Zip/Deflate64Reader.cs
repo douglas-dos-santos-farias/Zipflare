@@ -10,6 +10,7 @@ namespace Turbozip.Infrastructure.Zip;
 internal static class Deflate64Reader
 {
     /// <summary>Takes ownership of <paramref name="archive"/>: disposing the result's owner disposes it.</summary>
+    /// <param name="size">The most to inflate: the BCL silently stops there.</param>
     public static (Stream Content, IDisposable Owner) Open(Stream archive, long dataOffset, long compressedSize, long size)
     {
         var zip = new ZipArchive(Wrap(archive, dataOffset, compressedSize, size), ZipArchiveMode.Read);

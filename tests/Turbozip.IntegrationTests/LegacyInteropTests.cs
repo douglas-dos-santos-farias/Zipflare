@@ -184,6 +184,45 @@ public sealed class LegacyInteropTests : IDisposable
         Assert.False(Directory.Exists(At("out")));
     }
 
+    /// <summary>A CRC that matches what was declared must not get a longer entry accepted, cut short.</summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(0)]
+    public async Task Deflate64_LongerThanDeclared_IsCorrupt(int declared)
+    {
+        var content = _big.AsSpan(_big.Length / 3 - 2000, 4892).ToArray(); // part random, part zeros
+        var (exitCode, output) = SevenZip.Run("a", "-tzip", "-mm=Deflate64", At("x.zip"), _temp.File("f", content));
+        Assert.True(exitCode == 0, output);
+        var zip = File.ReadAllBytes(At("x.zip"));
+        var directory = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(zip.Length - 6));
+        Assert.Equal(9, zip[directory + 10]);
+        BinaryPrimitives.WriteUInt32LittleEndian(zip.AsSpan(directory + 16), Crc32.HashToUInt32(content.AsSpan(0, declared)));
+        BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(directory + 24), declared);
+        File.WriteAllBytes(At("x.zip"), zip);
+
+        await Fails(ErrorCode.CorruptArchive, () => Extract(At("x.zip")));
+        await Fails(ErrorCode.CorruptArchive, () => Test(At("x.zip")));
+        AssertNoFiles();
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task ZipCrypto_WrongSize_MentionsThePassword(int change)
+    {
+        var (exitCode, output) = SevenZip.Run(
+            "a", "-tzip", "-mem=ZipCrypto", "-mm=Deflate", "-p" + Password, At("x.zip"), _temp.File("f", new byte[1000]));
+        Assert.True(exitCode == 0, output);
+        var zip = File.ReadAllBytes(At("x.zip"));
+        var directory = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(zip.Length - 6));
+        BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(directory + 24), 1000 + change);
+        File.WriteAllBytes(At("x.zip"), zip);
+
+        var error = await Fails(ErrorCode.CorruptArchive, () => Extract(At("x.zip"), Password));
+
+        Assert.Contains("password may be wrong", error.Message);
+    }
+
     /// <summary>Whatever the bytes say, the outcome is success or a TurbozipException.</summary>
     [Fact]
     public async Task Deflate64_DamagedData_NeverEscapesAsOtherExceptions()

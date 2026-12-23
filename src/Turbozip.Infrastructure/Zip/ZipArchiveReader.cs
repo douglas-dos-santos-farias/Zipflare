@@ -141,7 +141,7 @@ public sealed class ZipArchiveReader : IArchiveReader
             var location = _locations[e];
             if (e.Method == EntryMethod.Deflate64)
             {
-                var (inflated, owner) = Deflate64Reader.Open(stream, location.DataOffset, e.CompressedSize, e.Size);
+                var (inflated, owner) = Deflate64Reader.Open(stream, location.DataOffset, e.CompressedSize, e.Size + 1);
                 return new EntryStream(inflated, owner, null, e);
             }
 
@@ -537,6 +537,8 @@ public sealed class ZipArchiveReader : IArchiveReader
     {
         private long _remaining = entry.Size;
 
+        private string Hint => entry.Encryption == EntryEncryption.ZipCrypto ? " The password may be wrong." : "";
+
         public override int Read(Span<byte> buffer)
         {
             if (buffer.IsEmpty)
@@ -547,32 +549,29 @@ public sealed class ZipArchiveReader : IArchiveReader
                 if (_remaining == 0)
                 {
                     if (content.ReadByte() != -1)
-                        throw Corrupt("Entry is larger than declared.");
-                    // Deflate64 has no Slice: the BCL stops at the declared size, and only the CRC judges it.
+                        throw Corrupt("Entry is larger than declared." + Hint);
+
+                    // Deflate64 has no Slice: the BCL does not say how much of the compressed data it used.
                     if (data is not null)
                     {
                         if (data.Position != data.Length)
-                            throw Corrupt("Entry has data after the end of its compressed stream.");
+                            throw Corrupt("Entry has data after the end of its compressed stream." + Hint);
                         data.Verify();
                     }
-
 
                     return 0;
                 }
 
                 var read = content.Read(buffer[..(int)Math.Min(buffer.Length, _remaining)]);
                 if (read == 0)
-                    throw Corrupt("Entry is shorter than declared.");
+                    throw Corrupt("Entry is shorter than declared." + Hint);
 
                 _remaining -= read;
                 return read;
             }
             catch (InvalidDataException error)
             {
-                throw Corrupt(
-                    "Entry is not valid deflate data."
-                        + (entry.Encryption == EntryEncryption.ZipCrypto ? " The password may be wrong." : ""),
-                    error);
+                throw Corrupt("Entry is not valid deflate data." + Hint, error);
             }
         }
 
