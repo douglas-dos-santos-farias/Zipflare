@@ -170,6 +170,10 @@ async Task<int> RunAsync(ParseResult parse, Func<Reporter, string?, Cancellation
     var finished = new ManualResetEventSlim();
     void Cancel(PosixSignalContext context)
     {
+        // Left to its default action, which ends the process: nothing has been written yet.
+        if (PasswordInput.Prompting)
+            return;
+
         context.Cancel = true;
         cancel.Cancel();
 
