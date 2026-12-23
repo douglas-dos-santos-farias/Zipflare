@@ -1,3 +1,5 @@
+using Turbozip.Domain;
+
 namespace Turbozip.Application.Ports;
 
 public record EntrySource(string Name, long Size, DateTimeOffset Modified, int? UnixMode, bool IsDirectory);
@@ -22,4 +24,10 @@ public interface IOutputFile : IAsyncDisposable
     Stream Stream { get; }
 
     void Commit(DateTimeOffset? modified, int? unixMode);
+}
+
+public interface IArchiveWriterFactory
+{
+    /// <summary>Null when the policy is <c>Skip</c> and the destination exists.</summary>
+    IArchiveWriter? Create(string path, CompressionSettings settings, string? password, OverwritePolicy policy);
 }
