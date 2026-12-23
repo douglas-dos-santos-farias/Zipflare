@@ -102,19 +102,18 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
             }
         }
 
-        var indexed = new List<(int Position, BlockIndex Index)>();
-        var serial = new List<int>();
+        // An entry with fewer blocks than threads would leave some idle: such entries run side by side instead.
+        // Only the choice is kept: the indexes of a large archive do not all belong in memory.
+        var split = new List<int>();
+        var whole = new List<int>();
         for (var i = 0; i < entries.Count; i++)
         {
-            if (await reader.ReadIndexAsync(entries[i], ct).ConfigureAwait(false) is { } index)
-                indexed.Add((i, index));
-            else
-                serial.Add(i);
+            var index = await reader.ReadIndexAsync(entries[i], ct).ConfigureAwait(false);
+            (index?.CompressedSizes.Length >= degree ? split : whole).Add(i);
         }
 
-        // Without an index there is nothing to split: the parallelism is between entries.
         await Parallel.ForEachAsync(
-            serial,
+            whole,
             new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = ct },
             async (i, token) =>
             {
@@ -146,11 +145,12 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
                 }
             }).ConfigureAwait(false);
 
-        // ponytail: one indexed entry at a time, so a two-block file uses two cores; a shared pipeline if that shows.
-        foreach (var (position, index) in indexed)
+        foreach (var position in split)
         {
             ct.ThrowIfCancellationRequested();
             var entry = entries[position];
+            var index = await reader.ReadIndexAsync(entry, ct).ConfigureAwait(false)
+                ?? throw new TurbozipException(ErrorCode.Failure, "The archive changed while being read.");
             var output = open(position);
             if (output is null)
             {

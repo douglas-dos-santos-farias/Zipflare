@@ -170,7 +170,7 @@ public sealed class ExtractArchiveTests : IDisposable
     [Fact]
     public async Task CorruptIndex_FallsBackToSerial()
     {
-        var content = Data(3 * BlockSize);
+        var content = Data(5 * BlockSize);
         await Compress(("file.bin", content));
         Patch(b => b[b.AsSpan().IndexOf("TZIX"u8) + 14] ^= 1);
         await using (var reader = new ZipArchiveReaderFactory().Open(Zip, null))
@@ -184,6 +184,7 @@ public sealed class ExtractArchiveTests : IDisposable
     [Theory]
     [InlineData(100)]
     [InlineData(3 * BlockSize)]
+    [InlineData(6 * BlockSize)]
     public async Task FlippedDataByte_IsCorrupt_AndLeavesNoFile(int length)
     {
         await Compress(("file.bin", Data(length)));
@@ -393,7 +394,7 @@ public sealed class ExtractArchiveTests : IDisposable
     [Fact]
     public async Task DamagedArchives_NeverEscapeAsOtherExceptions()
     {
-        await Compress(("file", Data(2 * BlockSize + 7)), ("d/small", Data(50)));
+        await Compress(("file", Data(4 * BlockSize + 7)), ("d/small", Data(50)));
         var original = File.ReadAllBytes(Zip);
         var directory = Directory_(original);
         var index = original.AsSpan().IndexOf("TZIX"u8);
@@ -423,6 +424,160 @@ public sealed class ExtractArchiveTests : IDisposable
             {
             }
         }
+    }
+
+    /// <summary>Appends copies of the only central header: all of them claim the same data.</summary>
+    private void RepeatCentralHeader(int copies)
+    {
+        var bytes = File.ReadAllBytes(Zip);
+        var directory = Directory_(bytes);
+        var header = bytes[directory..^22];
+        byte[] result = [.. bytes[..directory], .. Enumerable.Repeat(header, copies).SelectMany(h => h), .. bytes[^22..]];
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(result.Length - 14), (ushort)copies);
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(result.Length - 12), (ushort)copies);
+        BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(result.Length - 10), header.Length * copies);
+        File.WriteAllBytes(Zip, result);
+    }
+
+    private ErrorCode ListError() => Assert.Throws<TurbozipException>(
+        () => new ListArchive(new ZipArchiveReaderFactory()).Execute(Zip)).Code;
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(50_000)]
+    public async Task RepeatedCentralHeaders_AreCorrupt(int copies)
+    {
+        await Compress(("file", Data(3 * BlockSize)));
+        RepeatCentralHeader(copies);
+
+        Assert.Equal(ErrorCode.CorruptArchive, ListError());
+        await Fails(ErrorCode.CorruptArchive, new ExtractRequest(Zip, Out, Overwrite: OverwritePolicy.Overwrite));
+        Assert.Empty(Extracted());
+    }
+
+    [Fact]
+    public void DataRunningIntoTheNextEntry_IsCorrupt()
+    {
+        using (var zip = ZipFile.Open(Zip, ZipArchiveMode.Create))
+        {
+            foreach (var name in new[] { "a", "b" })
+            {
+                using var stream = zip.CreateEntry(name, CompressionLevel.NoCompression).Open();
+                stream.Write(Data(100));
+            }
+        }
+
+        // Stored or deflated, a few more bytes of "a" reach into the header of "b".
+        Patch(b =>
+        {
+            foreach (var field in new[] { 20, 24 })
+            {
+                var at = b.AsSpan(Directory_(b) + field);
+                BinaryPrimitives.WriteInt32LittleEndian(at, BinaryPrimitives.ReadInt32LittleEndian(at) + 40);
+            }
+        });
+
+        Assert.Equal(ErrorCode.CorruptArchive, ListError());
+    }
+
+    [Fact]
+    public async Task OnlyEntriesWithEnoughBlocks_UseTheBlockPipeline()
+    {
+        await Compress(("two", Data(2 * BlockSize)), ("four", Data(4 * BlockSize)), ("nine", Data(8 * BlockSize + 1)), ("one", Data(10)));
+        var readers = new RecordingReaders();
+
+        await new ExtractArchive(_files, new DeflateBlockCodec(), readers)
+            .ExecuteAsync(new ExtractRequest(Zip, Out, Threads: 4), null, null, CancellationToken.None);
+
+        Assert.Equal(["four", "nine"], readers.ByBlocks.Order());
+        Assert.Equal(["one", "two"], readers.Whole.Order());
+        foreach (var (name, length) in new[] { ("two", 2 * BlockSize), ("four", 4 * BlockSize), ("nine", 8 * BlockSize + 1), ("one", 10) })
+            Assert.Equal(Data(length), File.ReadAllBytes(Path.Combine(Out, name)));
+    }
+
+    [Fact]
+    public async Task List_70000Entries_ThroughZip64()
+    {
+        await using (var writer = new ZipArchiveWriterFactory(_files)
+            .Create(Zip, new CompressionSettings(), null, OverwritePolicy.Fail)!)
+        {
+            for (var i = 0; i < 70_000; i++)
+            {
+                await writer.BeginEntryAsync(new EntrySource($"{i}", 0, DateTimeOffset.Now, null, false), CancellationToken.None);
+                await writer.EndEntryAsync(CancellationToken.None);
+            }
+
+            await writer.CompleteAsync(CancellationToken.None);
+        }
+
+        var entries = new ListArchive(new ZipArchiveReaderFactory()).Execute(Zip);
+
+        Assert.Equal(70_000, entries.Count);
+        Assert.Equal("69999", entries[^1].Name);
+    }
+
+    [Fact]
+    public async Task SizesAndOffset_FromTheZip64ExtraField()
+    {
+        BclZip(("first", Data(10), 0), ("second", Data(1000), 0));
+        var bytes = File.ReadAllBytes(Zip);
+        var end = bytes.Length - 22;
+        var second = bytes.AsSpan(0, end).LastIndexOf("PK\u0001\u0002"u8);
+        var header = bytes[second..end];
+        Assert.Equal(0, BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(30))); // no extra field yet
+
+        var extra = new byte[4 + 3 * 8];
+        BinaryPrimitives.WriteUInt16LittleEndian(extra, 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(extra.AsSpan(2), 3 * 8);
+        var values = new[] { 24, 20, 42 }; // size, compressed size, offset: the order of the extra field
+        for (var i = 0; i < values.Length; i++)
+        {
+            var field = header.AsSpan(values[i], 4);
+            BinaryPrimitives.WriteInt64LittleEndian(extra.AsSpan(4 + i * 8), BinaryPrimitives.ReadUInt32LittleEndian(field));
+            field.Fill(0xFF);
+        }
+
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(30), (ushort)extra.Length);
+        byte[] result = [.. bytes[..second], .. header, .. extra, .. bytes[end..]];
+        var size = result.AsSpan(result.Length - 10);
+        BinaryPrimitives.WriteInt32LittleEndian(size, BinaryPrimitives.ReadInt32LittleEndian(size) + extra.Length);
+        File.WriteAllBytes(Zip, result);
+
+        await Extract();
+
+        Assert.Equal(Data(1000), File.ReadAllBytes(Path.Combine(Out, "second")));
+        Assert.Equal(1000, new ListArchive(new ZipArchiveReaderFactory()).Execute(Zip)[1].Size);
+    }
+
+    private sealed class RecordingReaders : IArchiveReaderFactory, IArchiveReader
+    {
+        private IArchiveReader _inner = null!;
+
+        public System.Collections.Concurrent.ConcurrentBag<string> ByBlocks { get; } = [];
+        public System.Collections.Concurrent.ConcurrentBag<string> Whole { get; } = [];
+        public IReadOnlyList<ArchiveEntry> Entries => _inner.Entries;
+
+        public IArchiveReader Open(string path, string? password)
+        {
+            _inner = new ZipArchiveReaderFactory().Open(path, password);
+            return this;
+        }
+
+        public ValueTask<BlockIndex?> ReadIndexAsync(ArchiveEntry e, CancellationToken ct) => _inner.ReadIndexAsync(e, ct);
+
+        public IAsyncEnumerable<EncodedBlock> ReadBlocksAsync(ArchiveEntry e, BlockIndex index, CancellationToken ct)
+        {
+            ByBlocks.Add(e.Name);
+            return _inner.ReadBlocksAsync(e, index, ct);
+        }
+
+        public Stream OpenEntry(ArchiveEntry e)
+        {
+            Whole.Add(e.Name);
+            return _inner.OpenEntry(e);
+        }
+
+        public ValueTask DisposeAsync() => _inner.DisposeAsync();
     }
 
     private sealed class Collector(List<ProgressInfo> list, Action<ProgressInfo>? then) : IProgress<ProgressInfo>

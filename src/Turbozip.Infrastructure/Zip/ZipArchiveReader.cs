@@ -47,6 +47,7 @@ public sealed class ZipArchiveReader : IArchiveReader
         _open = open;
         using var stream = open();
         ReadDirectory(stream);
+        LocateData(stream);
     }
 
     public IReadOnlyList<ArchiveEntry> Entries => _entries;
@@ -81,7 +82,7 @@ public sealed class ZipArchiveReader : IArchiveReader
         var stream = _open();
         await using (stream.ConfigureAwait(false))
         {
-            stream.Position = DataOffset(stream, e);
+            stream.Position = _locations[e].DataOffset;
             var remaining = e.Size;
             foreach (var size in index.CompressedSizes)
             {
@@ -112,7 +113,7 @@ public sealed class ZipArchiveReader : IArchiveReader
         var stream = _open();
         try
         {
-            var data = new Slice(stream, DataOffset(stream, e), e.CompressedSize);
+            var data = new Slice(stream, _locations[e].DataOffset, e.CompressedSize);
             return new EntryStream(
                 e.Method == EntryMethod.Store ? data : new DeflateStream(data, CompressionMode.Decompress), data, e.Size);
         }
@@ -125,17 +126,30 @@ public sealed class ZipArchiveReader : IArchiveReader
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>The data follows the local header, whose name and extra may differ in length from the central ones.</summary>
-    private long DataOffset(Stream stream, ArchiveEntry e)
+    /// <summary>
+    /// Finds where each entry's data starts and refuses entries that share bytes: a small archive could
+    /// otherwise declare the same data many times over.
+    /// </summary>
+    private void LocateData(Stream stream)
     {
-        var offset = _locations[e].HeaderOffset;
+        // The data follows the local header, whose name and extra may differ in length from the central ones.
         Span<byte> header = stackalloc byte[LocalLength];
-        ReadAt(stream, offset, header);
-        if (U32(header) != 0x04034B50)
-            throw Corrupt($"Bad local header of '{e.Name}'.");
+        long previousEnd = 0;
+        foreach (var (entry, location) in _locations.OrderBy(pair => pair.Value.HeaderOffset))
+        {
+            if (location.HeaderOffset < previousEnd)
+                throw Corrupt($"'{entry.Name}' overlaps another entry.");
 
-        var data = offset + LocalLength + U16(header[26..]) + U16(header[28..]);
-        return e.CompressedSize <= _directoryOffset - data ? data : throw Corrupt($"'{e.Name}' does not fit in the archive.");
+            ReadAt(stream, location.HeaderOffset, header);
+            if (U32(header) != 0x04034B50)
+                throw Corrupt($"Bad local header of '{entry.Name}'.");
+
+            location.DataOffset = location.HeaderOffset + LocalLength + U16(header[26..]) + U16(header[28..]);
+            if (entry.CompressedSize > _directoryOffset - location.DataOffset)
+                throw Corrupt($"'{entry.Name}' does not fit in the archive.");
+
+            previousEnd = location.DataOffset + entry.CompressedSize;
+        }
     }
 
     private void ReadDirectory(Stream stream)
@@ -334,7 +348,10 @@ public sealed class ZipArchiveReader : IArchiveReader
 
     private static TurbozipException Unsupported(string message) => new(ErrorCode.UnsupportedFeature, message);
 
-    private sealed record Location(long HeaderOffset, long IndexOffset, int IndexLength);
+    private sealed record Location(long HeaderOffset, long IndexOffset, int IndexLength)
+    {
+        public long DataOffset { get; set; }
+    }
 
     private abstract class ReadOnlyStream : Stream
     {
