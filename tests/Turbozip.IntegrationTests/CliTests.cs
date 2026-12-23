@@ -140,6 +140,10 @@ public sealed class CliTests : IDisposable
     [InlineData("--pwd", "s3cr3t")]
     [InlineData("-ps3cr3t")]
     [InlineData("-p", "s3cr3t")]
+    [InlineData("-P", "s3cr3t")]
+    [InlineData("-Ps3cr3t")]
+    [InlineData("--senha", "s3cr3t")]
+    [InlineData("--json=s3cr3t")]
     public void NoOption_TakesThePassword(params string[] attempt)
     {
         foreach (var command in new[]
@@ -157,6 +161,23 @@ public sealed class CliTests : IDisposable
         }
 
         Assert.Empty(Directory.GetFiles(_temp.Path));
+    }
+
+    // On compress a bare word is one more input, and naming the input that is missing is the point of that error.
+    [Theory]
+    [InlineData("extract x.zip -d out s3cr3t")]
+    [InlineData("test x.zip s3cr3t")]
+    [InlineData("list x.zip s3cr3t")]
+    [InlineData("compress a -o x.zip --level s3cr3t")]
+    [InlineData("compress a -o x.zip --threads=s3cr3t")]
+    [InlineData("extract x.zip -d out --overwrite=s3cr3t")]
+    [InlineData("extract x.zip -d out --include -Ps3cr3t")]
+    public void StrayWord_IsNeverQuoted(string line)
+    {
+        var result = Cli.Run(null, [.. line.Split(' '), "--json"]);
+
+        Failed(result, 2, "usage");
+        Assert.DoesNotContain("s3cr3t", result.Output + result.Error);
     }
 
     [Theory]

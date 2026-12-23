@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using System.CommandLine.Parsing;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Turbozip.Application.UseCases;
@@ -15,7 +16,7 @@ var json = args.Contains("--json");
 
 // Before parsing: the parser's messages quote what it does not understand, which here may be a password.
 if (args.Any(a => a != PasswordStdin
-    && (a.StartsWith("-p", StringComparison.Ordinal)
+    && (a.StartsWith("-p", StringComparison.OrdinalIgnoreCase)
         || a.StartsWith("--pass", StringComparison.OrdinalIgnoreCase)
         || a.StartsWith("--pwd", StringComparison.OrdinalIgnoreCase))))
 {
@@ -132,7 +133,14 @@ var root = new RootCommand("Parallel ZIP tool.") { compress, extract, test, list
 var result = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
 if (result.Action is ParseErrorAction)
 {
-    new Reporter(json).Error(ErrorCode.Usage, string.Join(" ", result.Errors.Select(e => e.Message)));
+    // The parser quotes what it could not use, which may be a password typed with the wrong option:
+    // neither unmatched tokens nor bad values are repeated.
+    var message = result.UnmatchedTokens.Count > 0
+        ? "Unrecognized argument."
+        : string.Join(" ", result.Errors.Select(e => e.SymbolResult is OptionResult { Tokens.Count: > 0 } option
+            ? $"Invalid value for {option.Option.Name}."
+            : e.Message));
+    new Reporter(json).Error(ErrorCode.Usage, message);
     return ExitCodeOf(ErrorCode.Usage);
 }
 
