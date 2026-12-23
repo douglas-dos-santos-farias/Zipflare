@@ -24,6 +24,10 @@ public sealed partial class LocalFileSystem : IFileSystem
             if (!info.Exists)
                 throw new TurbozipException(ErrorCode.Failure, $"Input not found: '{input}'.");
 
+            // Leaving it out would archive less than asked, possibly nothing, over the user's only copy.
+            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded) is not null)
+                throw new TurbozipException(ErrorCode.Usage, $"Input is the output file or one of its volumes: '{input}'.");
+
             // A drive root has no name of its own: its contents go to the top of the archive.
             Add(info, Path.GetDirectoryName(path) is null ? "" : info.Name);
         }
@@ -39,8 +43,23 @@ public sealed partial class LocalFileSystem : IFileSystem
                 return;
             }
 
-            if (IsOutput(info.FullName, excluded))
+            // Opening a FIFO blocks and a device may never end.
+            if (info is FileInfo && OperatingSystem.IsLinux() && !LinuxFileType.IsRegular(info.FullName))
+            {
+                warn($"Skipping special file: '{info.FullName}'.");
                 return;
+            }
+
+            if (info is FileInfo && OutputSuffixOf(info.FullName, excluded) is { } suffix)
+            {
+                // A volume may also be a file of the user's that happens to be named like one.
+                if (suffix.Length > 0 && !suffix.Value.EndsWith(".tmp", PathComparison))
+                    warn($"Skipping output volume: '{info.FullName}'.");
+                return;
+            }
+
+            // The size and date that come with a directory listing lag behind a file that is open for writing.
+            info.Refresh();
 
             var directory = info as DirectoryInfo;
             if (name.Length > 0)
@@ -81,10 +100,15 @@ public sealed partial class LocalFileSystem : IFileSystem
 
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 
-    /// <summary>The output itself, a volume of it (.001 and up) or a temporary of either.</summary>
-    private static bool IsOutput(string path, string output) =>
-        path.StartsWith(output, PathComparison) && OutputSuffix().IsMatch(path.AsSpan(output.Length));
+    /// <summary>
+    /// Null unless the path is the output itself, a volume of it (.001 and up) or a temporary of either;
+    /// otherwise what follows the output's name, matched: a volume number, a temporary's tail, both or nothing.
+    /// </summary>
+    private static Match? OutputSuffixOf(string path, string output) =>
+        path.StartsWith(output, PathComparison) && OutputSuffix().Match(path, output.Length) is { Success: true } match
+            ? match
+            : null;
 
-    [GeneratedRegex(@"^(\.[0-9]{3,})?(\.[0-9a-f]{32}\.tmp)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\G(\.[0-9]{3,})?(\.[0-9a-f]{32}\.tmp)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OutputSuffix();
 }

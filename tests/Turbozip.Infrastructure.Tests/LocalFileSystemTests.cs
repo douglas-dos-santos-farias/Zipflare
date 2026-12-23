@@ -77,6 +77,63 @@ public sealed class LocalFileSystemTests : IDisposable
         Assert.Equal(
             kept.Select(n => $"{Path.GetFileName(_root)}/{n}").Order(StringComparer.Ordinal),
             Names(_root).Skip(1));
+        Assert.Equal(2, _warnings.Count);
+        Assert.Contains(_warnings, w => w.Contains("out.zip.001"));
+        Assert.Contains(_warnings, w => w.Contains("out.zip.1000"));
+    }
+
+    [Theory]
+    [InlineData("a.zip")]
+    [InlineData("a.zip.001")]
+    public void Scan_InputThatIsTheOutput_Throws(string input)
+    {
+        Write(input, "only copy");
+        var other = Write("other.txt");
+
+        var error = Assert.Throws<TurbozipException>(() => _fs.Scan([other, At(input)], At("a.zip"), _warnings.Add));
+
+        Assert.Equal(ErrorCode.Usage, error.Code);
+    }
+
+    [Fact]
+    public void Scan_FolderMatchingTheVolumePattern_IsIncluded()
+    {
+        Write("fotos.2024/a.jpg");
+
+        var found = _fs.Scan([At("fotos.2024")], At("fotos"), _warnings.Add);
+
+        Assert.Equal(["fotos.2024", "fotos.2024/a.jpg"], found.Select(f => f.Entry.Name));
+        Assert.Empty(_warnings);
+    }
+
+    [Fact]
+    public void Scan_ReportsCurrentSizeOfFileBeingWritten()
+    {
+        Directory.CreateDirectory(At("dir"));
+        using var writer = new FileStream(At("dir/log"), FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite);
+        writer.Write(new byte[1_000_000]);
+        writer.Flush();
+
+        var found = _fs.Scan([At("dir")], At("out.zip"), _warnings.Add);
+
+        Assert.Equal(1_000_000, found[1].Entry.Size);
+    }
+
+    [Fact]
+    public void Scan_SpecialFiles_AreSkippedWithWarning()
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        Directory.CreateDirectory(At("dir"));
+        using (var process = Process.Start("mkfifo", [At("dir/pipe")]))
+        {
+            process.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+        }
+
+        Assert.Equal(["dir"], Names(At("dir"), At("dir/pipe"), "/dev/zero"));
+        Assert.Equal(3, _warnings.Count);
     }
 
     [Fact]
