@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Turbozip.Application/Turbozip.Application.csproj" />
+    <Project Path="src/Turbozip.Cli/Turbozip.Cli.csproj" />
+    <Project Path="src/Turbozip.Domain/Turbozip.Domain.csproj" />
+    <Project Path="src/Turbozip.Infrastructure/Turbozip.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Turbozip.Application.Tests/Turbozip.Application.Tests.csproj" />
+    <Project Path="tests/Turbozip.Domain.Tests/Turbozip.Domain.Tests.csproj" />
+    <Project Path="tests/Turbozip.Infrastructure.Tests/Turbozip.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Turbozip.IntegrationTests/Turbozip.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

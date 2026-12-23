@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Libraries only: the CLI sets PublishAot, tests need neither. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests')) And '$(MSBuildProjectName)' != 'Turbozip.Cli'">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- A test project with no sources yet would make "dotnet test" warn; it is picked up again as soon as it has one. -->
+  <Target Name="SkipEmptyTestProject" BeforeTargets="VSTest">
+    <ItemGroup>
+      <_TestSource Include="$(MSBuildProjectDirectory)/**/*.cs" Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_TestSource)' == ''">
+      <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+  </Target>
+</Project>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Turbozip.Domain\Turbozip.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,39 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            exe: turbozip.exe
+          - os: ubuntu-latest
+            rid: linux-x64
+            exe: turbozip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # The integration tests look for 7z on the PATH; the Windows image already has 7-Zip.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          command -v 7z
+          7z i > /dev/null
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release
+        env:
+          # Writes several GiB: Linux only.
+          TURBOZIP_LARGE_TESTS: ${{ runner.os == 'Linux' && '1' || '' }}
+      # Trim and AOT warnings are errors, like every other warning.
+      - run: dotnet publish src/Turbozip.Cli -c Release -r ${{ matrix.rid }} -o publish
+      - run: dotnet test tests/Turbozip.IntegrationTests -c Release --filter FullyQualifiedName~CliTests
+        env:
+          TURBOZIP_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
