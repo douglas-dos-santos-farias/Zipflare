@@ -12,7 +12,7 @@ param(
     # Usa só o começo do arquivo. 0 = arquivo inteiro.
     [double] $SampleGB = 10,
     [int] $Runs = 3,
-    # Precisa de ~2,5x o tamanho testado em espaço livre. Use o disco que você quer medir.
+    # Espaço livre: 1,5x o arquivo inteiro, ou 2,5x uma amostra. Use o disco que você quer medir.
     [string] $WorkDir,
     # Executável a medir. Sem isso, é publicado aqui (JIT, sem AOT: a máquina não tem o linker C++).
     [string] $Turbozip,
@@ -58,7 +58,9 @@ $WorkDir = (Resolve-Path -LiteralPath $WorkDir).Path
 $size = (Get-Item -LiteralPath $InputFile).Length
 if ($SampleGB -gt 0) { $size = [Math]::Min($size, [long]($SampleGB * 1GB)) }
 $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($WorkDir))).AvailableFreeSpace
-if ($free -lt $size * 2.5) { throw "Espaço insuficiente em ${WorkDir}: precisa de $([Math]::Ceiling($size * 2.5 / 1GB)) GB." }
+# Sem cópia de amostra, só o ZIP e o arquivo extraído ocupam espaço.
+$factor = if ($size -lt (Get-Item -LiteralPath $InputFile).Length) { 2.5 } else { 1.5 }
+if ($free -lt $size * $factor) { throw "Espaço insuficiente em ${WorkDir}: precisa de $([Math]::Ceiling($size * $factor / 1GB)) GB." }
 
 if (-not $Turbozip) {
     $publish = Join-Path $PSScriptRoot 'out\turbozip'
