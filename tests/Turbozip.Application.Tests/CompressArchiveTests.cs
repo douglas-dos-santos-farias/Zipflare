@@ -228,7 +228,10 @@ public sealed class CompressArchiveTests : IDisposable
             return _inner.CreateOutput(path, policy);
         }
 
-        public void CreateDirectory(string path) => _inner.CreateDirectory(path);
+        public bool CreateDirectory(string path) => _inner.CreateDirectory(path);
+
+        public void RestoreDirectory(string path, DateTimeOffset modified, int? unixMode) =>
+            _inner.RestoreDirectory(path, modified, unixMode);
     }
 
     private sealed class CountingStream(Stream inner, Action<int> count) : Stream

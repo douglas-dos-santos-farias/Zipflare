@@ -14,8 +14,8 @@ namespace Turbozip.Infrastructure.Zip;
 /// </summary>
 public sealed class ZipArchiveWriter(IOutputFile output, int blockSize, string? password = null) : IArchiveWriter
 {
-    // Leaves room for deflate to expand an incompressible entry and still fit 32 bits.
-    private const long Zip64Threshold = 0xFF000000;
+    // Level 1 may grow incompressible data by up to 12.5% (9 bits a byte): below this it still fits 32 bits.
+    private const long Zip64Threshold = 0xE0000000;
 
     private readonly List<ZipEntryRecord> _entries = [];
 

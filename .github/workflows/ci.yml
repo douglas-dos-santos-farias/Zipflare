@@ -20,6 +20,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # The integration tests look for 7z on the PATH; the Windows image already has 7-Zip.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          command -v 7z
+          7z i > /dev/null
       - run: dotnet build -c Release
       - run: dotnet test -c Release
         env:

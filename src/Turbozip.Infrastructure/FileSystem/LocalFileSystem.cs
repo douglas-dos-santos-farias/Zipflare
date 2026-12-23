@@ -99,7 +99,25 @@ public sealed partial class LocalFileSystem : IFileSystem
         return new AtomicOutputFile(full, policy);
     }
 
-    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+    public bool CreateDirectory(string path)
+    {
+        var created = !Directory.Exists(path);
+        Directory.CreateDirectory(path);
+        return created;
+    }
+
+    public void RestoreDirectory(string path, DateTimeOffset modified, int? unixMode)
+    {
+        // A link's target may be anywhere.
+        if (new DirectoryInfo(path).LinkTarget is not null)
+            return;
+
+        Directory.SetLastWriteTimeUtc(path, modified.UtcDateTime);
+
+        // Permission bits only, as for files.
+        if (!OperatingSystem.IsWindows() && unixMode is { } mode)
+            File.SetUnixFileMode(path, (UnixFileMode)(mode & 0x1FF));
+    }
 
     /// <summary>
     /// Null unless the path is the output itself, a volume of it (.001 and up) or a temporary of either;

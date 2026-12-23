@@ -30,8 +30,10 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
             if (plan.Files.Find(f => f.Entry.Encryption != EntryEncryption.None) is { Entry: { } encrypted })
                 reader.OpenEntry(encrypted).Dispose();
 
-            foreach (var folder in plan.Folders)
-                files.CreateDirectory(folder);
+            // Parents first, so that each folder is seen as new or as the user's before its children create it.
+            var folders = plan.Folders.OrderBy(f => f.Path.Length)
+                .Where(f => files.CreateDirectory(f.Path) || request.Overwrite == OverwritePolicy.Overwrite)
+                .ToList();
 
             await extraction(
                 plan.Files.ConvertAll(f => f.Entry),
@@ -44,6 +46,13 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
                         warn($"Skipping existing file: '{path}'.");
                     return output;
                 }).ConfigureAwait(false);
+
+            // Only now: writing into a folder changes its date, and its mode may forbid writing. Deepest first.
+            foreach (var (entry, path) in Enumerable.Reverse(folders))
+            {
+                ct.ThrowIfCancellationRequested();
+                files.RestoreDirectory(path, entry.Modified, entry.UnixMode);
+            }
         }, ct);
     }
 
@@ -67,9 +76,8 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
         Func<IArchiveReader, Extraction, Task> run,
         CancellationToken ct)
     {
-        var degree = threads ?? Environment.ProcessorCount;
-        if (degree <= 0)
-            throw new TurbozipException(ErrorCode.Usage, "The number of threads must be positive.");
+        // The same limits as compression.
+        var degree = new CompressionSettings(Threads: threads).DegreeOfParallelism;
 
         try
         {
@@ -236,7 +244,12 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
             ? throw new TurbozipException(ErrorCode.Usage, $"Not in the archive: '{missing}'.")
             : selected;
 
-        static string Normalize(string name) => name.Replace('\\', '/').TrimEnd('/');
+        // "./-name" is how a name that looks like an option is given on the command line.
+        static string Normalize(string name)
+        {
+            var normalized = name.Replace('\\', '/').TrimEnd('/');
+            return normalized.StartsWith("./", StringComparison.Ordinal) ? normalized[2..] : normalized;
+        }
     }
 
     /// <summary>Every check that needs no data, so a refused archive leaves nothing behind.</summary>
@@ -258,7 +271,7 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
             var path = EntryPath.Resolve(request.Destination, entry.Name);
             if (entry.IsDirectory)
             {
-                plan.Folders.Add(path);
+                plan.Folders.Add((entry, Path.TrimEndingDirectorySeparator(path)));
                 continue;
             }
 
@@ -321,7 +334,7 @@ public sealed class ExtractArchive(IFileSystem files, IBlockCodec codec, IArchiv
         }
     }
 
-    private sealed record ExtractionPlan(List<string> Folders, List<(ArchiveEntry Entry, string Path)> Files);
+    private sealed record ExtractionPlan(List<(ArchiveEntry Entry, string Path)> Folders, List<(ArchiveEntry Entry, string Path)> Files);
 
     private sealed record DecodedBlock(PooledBuffer Data, uint Crc32) : IDisposable
     {

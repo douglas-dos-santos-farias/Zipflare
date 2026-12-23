@@ -52,10 +52,8 @@ var compress = new Command("compress", "Create a ZIP archive.")
 };
 compress.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) =>
 {
-    // An unknown option is taken for an input, and a missing input is named: it may carry a password.
     var inputs = parse.GetValue(inputsArgument)!;
-    if (inputs.Any(i => i.StartsWith('-')))
-        throw Usage("Unrecognized argument.");
+    RefuseOptions(inputs);
 
     var encrypt = parse.GetValue(encryptOption);
     var settings = new CompressionSettings(
@@ -99,6 +97,7 @@ extract.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) =
 {
     var archive = parse.GetValue(archiveArgument)!;
     var include = parse.GetValue(includeOption);
+    RefuseOptions([archive, .. include ?? []]);
     await new ExtractArchive(files, codec, readers).ExecuteAsync(
         new ExtractRequest(
             archive,
@@ -114,6 +113,7 @@ var test = new Command("test", "Check every entry of an archive.") { archiveArgu
 test.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) =>
 {
     var archive = parse.GetValue(archiveArgument)!;
+    RefuseOptions([archive]);
     await new TestArchive(files, codec, readers).ExecuteAsync(
         archive, parse.GetValue(stdinOption) ? password : AskIfEncrypted(archive), null, reporter, ct);
 }));
@@ -121,7 +121,9 @@ test.SetAction((parse, _) => RunAsync(parse, async (reporter, password, ct) =>
 var list = new Command("list", "List the entries of an archive.") { archiveArgument, jsonOption };
 list.SetAction((parse, _) => RunAsync(parse, (reporter, _, ct) =>
 {
-    var entries = new ListArchive(readers).Execute(parse.GetValue(archiveArgument)!);
+    var archive = parse.GetValue(archiveArgument)!;
+    RefuseOptions([archive]);
+    var entries = new ListArchive(readers).Execute(archive);
     reporter.Start(entries.Aggregate(0L, (sum, e) => sum > long.MaxValue - e.Size ? long.MaxValue : sum + e.Size));
     foreach (var entry in entries)
     {
@@ -164,14 +166,22 @@ async Task<int> RunAsync(ParseResult parse, Func<Reporter, string?, Cancellation
 
     // Never disposed: the stdin thread may still cancel it on the way out.
     var cancel = new CancellationTokenSource();
+    // Never disposed either: a handler may be waiting on it.
+    var finished = new ManualResetEventSlim();
     void Cancel(PosixSignalContext context)
     {
         context.Cancel = true;
         cancel.Cancel();
+
+        // Windows ends the process when the handler of a console close or shutdown returns, whatever Cancel says.
+        if (OperatingSystem.IsWindows() && context.Signal is PosixSignal.SIGHUP or PosixSignal.SIGTERM)
+            finished.Wait(TimeSpan.FromSeconds(5));
     }
 
     using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Cancel);
     using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Cancel);
+    using var hangUp = PosixSignalRegistration.Create(PosixSignal.SIGHUP, Cancel);
+    using var quit = PosixSignalRegistration.Create(PosixSignal.SIGQUIT, Cancel);
     try
     {
         if (parse.GetValue(overwriteOption) && parse.GetValue(skipOption))
@@ -197,6 +207,17 @@ async Task<int> RunAsync(ParseResult parse, Func<Reporter, string?, Cancellation
         reporter.Error(ErrorCode.Failure, e.Message);
         return ExitCodeOf(ErrorCode.Failure);
     }
+    finally
+    {
+        finished.Set();
+    }
+}
+
+// An unknown option is taken for a value, and errors name the value: it may carry a password.
+static void RefuseOptions(IEnumerable<string> values)
+{
+    if (values.Any(v => v.StartsWith('-')))
+        throw Usage("Unrecognized argument.");
 }
 
 OverwritePolicy Policy(ParseResult parse) =>

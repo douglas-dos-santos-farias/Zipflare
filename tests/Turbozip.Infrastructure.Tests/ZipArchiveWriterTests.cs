@@ -199,6 +199,22 @@ public class ZipArchiveWriterTests
         Assert.Equal(4L * blockLength, BinaryPrimitives.ReadInt64LittleEndian(zip[(data + 40 + 16)..]));
     }
 
+    /// <summary>Level 1 grows incompressible data by several percent: just under 4 GiB must still fit.</summary>
+    [Fact]
+    public async Task IncompressibleEntry_JustUnder4GiB_UsesZip64()
+    {
+        const int block = 1 << 20;
+        const int blocks = 4000;
+        var compressed = new byte[block + block / 8]; // the worst case of fixed Huffman codes
+        await using var writer = new ZipArchiveWriter(new FakeOutput(Stream.Null), block);
+        await writer.BeginEntryAsync(File("random", (long)blocks * block), Ct);
+        for (var i = 0; i < blocks; i++)
+            await writer.WriteBlockAsync(compressed, block, 0, Ct);
+
+        await writer.EndEntryAsync(Ct);
+        await writer.CompleteAsync(Ct);
+    }
+
     [Theory]
     [InlineData(9)]
     [InlineData(11)]

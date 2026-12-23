@@ -26,7 +26,8 @@ turbozip extract fotos.zip.001 -d restaurado
 - Com `--volume-size` são gerados `nome.zip.001`, `.002`...; para ler, informe o `.001`.
 - Sem `--overwrite` ou `--skip-existing`, um destino que já existe é um erro.
 - `--include` recebe nomes como aparecem em `list`; o nome de uma pasta inclui o que está dentro dela.
-- Entradas que começam com `-` devem ser escritas como `./-nome`.
+- Entradas, arquivos e nomes de `--include` que começam com `-` devem ser escritos como `./-nome`.
+- `--threads` vai de 1 a 1024.
 - A senha nunca é aceita como argumento: é pedida sem eco no terminal ou lida da entrada padrão (`--password-stdin`).
 
 ## Avisos
@@ -34,7 +35,8 @@ turbozip extract fotos.zip.001 -d restaurado
 - **Os nomes dos arquivos continuam visíveis** em um ZIP com senha: qualquer pessoa pode listar o conteúdo.
 - **A proteção por senha do ZIP (WinZip AES-256) deriva a chave com PBKDF2 de apenas 1.000 iterações**, o que é fraco contra ataques de dicionário. Use uma senha longa e aleatória.
 - **Um banco de dados em uso não tem consistência garantida.** O arquivo é lido enquanto outro processo pode estar escrevendo nele; pare o banco ou compacte um backup/snapshot.
-- Para gravar, a senha só pode ter caracteres ASCII imprimíveis (acentos impediriam outras ferramentas de abrir o arquivo).
+- Para gravar, a senha só pode ter caracteres ASCII imprimíveis (acentos impediriam outras ferramentas de abrir o arquivo) e no máximo 99 deles (o 7-Zip recusa senhas maiores).
+- Ao ler ZipCrypto, uma senha com acentos é tentada apenas em UTF-8: um arquivo criado por uma ferramenta que usa outra codificação pode recusar a senha correta.
 - ZipCrypto e Deflate64 são apenas lidos, e Deflate64 somente sem senha.
 - Links simbólicos são ignorados com um aviso.
 

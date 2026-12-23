@@ -176,6 +176,11 @@ public sealed class CliTests : IDisposable
     [InlineData("compress a -o x.zip -senha:s3cr3t")]
     [InlineData("compress a -o x.zip --block-size s3cr3t")]
     [InlineData("compress a -o x.zip --volume-size s3cr3t")]
+    [InlineData("test --senha=s3cr3t")]
+    [InlineData("list --senha=s3cr3t")]
+    [InlineData("extract --senha=s3cr3t -d out")]
+    [InlineData("extract x.zip -d out --include --senha=s3cr3t")]
+    [InlineData("extract x.zip -d out --include a --senha=s3cr3t")]
     public void StrayWord_IsNeverQuoted(string line)
     {
         var result = Cli.Run(null, [.. line.Split(' '), "--json"]);
@@ -192,6 +197,8 @@ public sealed class CliTests : IDisposable
     [InlineData("compress a.txt -o x.zip --level 10")]
     [InlineData("compress a.txt -o x.zip --level abc")]
     [InlineData("compress a.txt -o x.zip --threads 0")]
+    [InlineData("compress a.txt -o x.zip --threads 2000000000")]
+    [InlineData("extract x.zip -d out --threads 2000000000")]
     [InlineData("compress a.txt -o x.zip --block-size 1k")]
     [InlineData("compress a.txt -o x.zip --block-size 100g")]
     [InlineData("compress a.txt -o x.zip --volume-size lots")]
@@ -236,11 +243,11 @@ public sealed class CliTests : IDisposable
     [Fact]
     public void WithoutJson_ProgressGoesToStderr()
     {
-        var result = Cli.Run(null, "compress", Tree(), "-o", At("x.zip"));
+        var result = Cli.Run(null, "compress", Tree(), "-o", At("x.zip"), "--block-size", "64k");
 
         Assert.True(result.ExitCode == 0, result.Output + result.Error);
         Assert.Empty(result.Output);
-        Assert.Contains("%", result.Error);
+        Assert.Contains("100%", result.Error.TrimEnd().Split('\r')[^1]);
 
         var list = Cli.Run(null, "list", At("x.zip"));
         Assert.Contains("tree/big.bin", list.Output);
@@ -272,8 +279,12 @@ public sealed class CliTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task CtrlC_Exits5_AndLeavesNoFiles()
+    [Theory]
+    [InlineData("-INT")]
+    [InlineData("-HUP")]
+    [InlineData("-QUIT")]
+    [InlineData("-TERM")]
+    public async Task Signal_Exits5_AndLeavesNoFiles(string signal)
     {
         // Only Unix lets a test interrupt a single child process.
         if (OperatingSystem.IsWindows())
@@ -282,7 +293,7 @@ public sealed class CliTests : IDisposable
         var (process, rest) = await StartLongCompression([]);
         using (process)
         {
-            using var kill = Process.Start("kill", ["-INT", process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+            using var kill = Process.Start("kill", [signal, process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
 
             await AssertCancelled(process, rest);
         }

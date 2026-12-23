@@ -262,4 +262,12 @@ public sealed class AesTests : IDisposable
         await Compress(null, ("file", [1]));
         await Fails(ErrorCode.Usage, () => Test(""));
     }
+    [Fact]
+    public void Writing_AllowsUpTo99Characters()
+    {
+        WinZipAes.EnsureWritable(new string('a', 99));
+
+        var error = Assert.Throws<TurbozipException>(() => WinZipAes.EnsureWritable(new string('a', 100)));
+        Assert.Equal(ErrorCode.Usage, error.Code);
+    }
 }

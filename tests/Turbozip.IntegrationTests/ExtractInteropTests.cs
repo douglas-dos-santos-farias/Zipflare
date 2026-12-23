@@ -13,6 +13,10 @@ public class ExtractInteropTests
     [InlineData("-mcp=850")] // OEM names plus the Unicode Path extra field, as on a Portuguese Windows
     public async Task ZipFrom7Zip_Extracts(params string[] options)
     {
+        // OEM code pages are what Windows uses; 7-Zip elsewhere does not write them.
+        if (!OperatingSystem.IsWindows() && options is ["-mcp=850"])
+            return;
+
         using var temp = new TempDir();
         var source = Directory.CreateDirectory(Path.Combine(temp.Path, "tree"));
         var content = new byte[2_000_000];

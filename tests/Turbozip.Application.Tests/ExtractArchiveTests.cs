@@ -125,6 +125,63 @@ public sealed class ExtractArchiveTests : IDisposable
         Assert.Equal(Data(10), File.ReadAllBytes(Path.Combine(Out, "tree", "sub", "a")));
     }
 
+    [Theory]
+    [InlineData(OverwritePolicy.Fail, false)]
+    [InlineData(OverwritePolicy.Skip, true)]
+    [InlineData(OverwritePolicy.Fail, true)]
+    [InlineData(OverwritePolicy.Overwrite, true)]
+    public async Task FolderDatesAndModes_AreRestored(OverwritePolicy policy, bool exists)
+    {
+        var date = new DateTime(2020, 1, 2, 3, 4, 6, DateTimeKind.Local);
+        const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        var source = Directory.CreateDirectory(Path.Combine(_root, "tree"));
+        var sub = source.CreateSubdirectory("sub");
+        File.WriteAllBytes(Path.Combine(sub.FullName, "a"), Data(10));
+        foreach (var folder in new[] { sub, source })
+        {
+            if (!OperatingSystem.IsWindows())
+                folder.UnixFileMode = mode;
+            Directory.SetLastWriteTime(folder.FullName, date);
+        }
+
+        await new CompressArchive(_files, new DeflateBlockCodec(), new ZipArchiveWriterFactory(_files)).ExecuteAsync(
+            new CompressRequest([source.FullName], Zip, new CompressionSettings()), null, null, CancellationToken.None);
+        if (exists)
+            Directory.CreateDirectory(Path.Combine(Out, "tree", "sub"));
+
+        await Extract(new ExtractRequest(Zip, Out, Overwrite: policy));
+
+        // A folder that was already there is the user's: only Overwrite changes it.
+        var restored = !exists || policy == OverwritePolicy.Overwrite;
+        foreach (var path in new[] { Path.Combine(Out, "tree"), Path.Combine(Out, "tree", "sub") })
+        {
+            Assert.Equal(restored, Directory.GetLastWriteTime(path) == date);
+            if (!OperatingSystem.IsWindows() && restored)
+                Assert.Equal(mode, File.GetUnixFileMode(path));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1025)]
+    [InlineData(2_000_000_000)]
+    public async Task ThreadsOutOfRange_IsUsage(int threads)
+    {
+        BclZip(("a", Data(5), 0));
+
+        await Fails(ErrorCode.Usage, new ExtractRequest(Zip, Out, Threads: threads));
+    }
+
+    [Fact]
+    public async Task Only_AcceptsADashNameBehindDotSlash()
+    {
+        BclZip(("-a", Data(1), 0), ("b", Data(2), 0));
+
+        await Extract(new ExtractRequest(Zip, Out, Only: ["./-a"]));
+
+        Assert.Equal([Path.Combine(Out, "-a")], Extracted());
+    }
+
     [Fact]
     public async Task ZipFromBcl_Extracts_PreservingDate()
     {

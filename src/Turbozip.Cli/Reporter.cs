@@ -46,6 +46,7 @@ internal sealed class Reporter(bool json) : IProgress<ProgressInfo>
     private long _startedAt;
     private bool _started;
     private bool _progressLine;
+    private ProgressInfo? _latest;
 
     /// <summary>The first report of an operation, made before any work, is its <c>start</c>.</summary>
     public void Report(ProgressInfo value)
@@ -58,12 +59,13 @@ internal sealed class Reporter(bool json) : IProgress<ProgressInfo>
                 return;
             }
 
+            _latest = value;
             var now = _clock.ElapsedMilliseconds;
             if (now - _lastProgress < ProgressInterval)
                 return;
             _lastProgress = now;
 
-            var speed = (long)(value.ProcessedBytes * 1000.0 / Math.Max(1, now - _startedAt));
+            var speed = Speed(value.ProcessedBytes, now);
             if (json)
             {
                 Write(new Event("progress")
@@ -150,10 +152,18 @@ internal sealed class Reporter(bool json) : IProgress<ProgressInfo>
 
             if (json)
                 Write(new Event("done") { ElapsedMs = _clock.ElapsedMilliseconds });
-            else if (_progressLine)
-                Console.Error.WriteLine();
+            else
+            {
+                // The throttle may have swallowed the last report.
+                if (_latest is { } last)
+                    Draw(last.ProcessedBytes, last.TotalBytes, Speed(last.ProcessedBytes, _clock.ElapsedMilliseconds));
+                if (_progressLine)
+                    Console.Error.WriteLine();
+            }
         }
     }
+
+    private long Speed(long bytes, long now) => (long)(bytes * 1000.0 / Math.Max(1, now - _startedAt));
 
     // The serializer escapes everything beyond ASCII, so the console's encoding does not matter.
     private static void Write(Event line)

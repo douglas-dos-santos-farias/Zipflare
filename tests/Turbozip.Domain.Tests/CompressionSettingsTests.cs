@@ -16,7 +16,7 @@ public class CompressionSettingsTests
 
     [Theory]
     [InlineData(0, 1, 64 * 1024, 64 * 1024L)]
-    [InlineData(9, 1, 16 * 1024 * 1024, long.MaxValue)]
+    [InlineData(9, 1024, 16 * 1024 * 1024, long.MaxValue)]
     public void Settings_AcceptLimits(int level, int threads, int blockSize, long volumeSize) =>
         _ = new CompressionSettings(level, threads, blockSize, volumeSize);
 
@@ -26,6 +26,7 @@ public class CompressionSettingsTests
     [InlineData(6, null, 1024, null)]
     [InlineData(6, null, 16 * 1024 * 1024 + 1, null)]
     [InlineData(6, 0, 1 << 20, null)]
+    [InlineData(6, 1025, 1 << 20, null)]
     [InlineData(6, null, 1 << 20, 1000L)]
     public void Settings_Reject(int level, int? threads, int blockSize, long? volumeSize)
     {

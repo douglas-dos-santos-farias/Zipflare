@@ -20,5 +20,9 @@ public interface IFileSystem
     /// <summary>Null when the policy is <c>Skip</c> and the destination exists.</summary>
     IOutputFile? CreateOutput(string path, OverwritePolicy policy);
 
-    void CreateDirectory(string path);
+    /// <summary>Creates the folder and its parents; false when it was already there.</summary>
+    bool CreateDirectory(string path);
+
+    /// <summary>Applies an archived folder's date and, on Unix, permissions. A link is left alone.</summary>
+    void RestoreDirectory(string path, DateTimeOffset modified, int? unixMode);
 }
