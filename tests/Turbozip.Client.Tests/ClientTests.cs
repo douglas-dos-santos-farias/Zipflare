@@ -1,6 +1,7 @@
 namespace Turbozip.Client.Tests;
 
 /// <summary>Against the real command line: the published one named by TURBOZIP_EXE, else the one built with the tests.</summary>
+[Collection("turbozip processes")]
 public sealed class ClientTests : IDisposable
 {
     private const string Password = "s3cr3t Pass!";

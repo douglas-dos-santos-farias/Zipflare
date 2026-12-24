@@ -1,5 +1,7 @@
 namespace Turbozip.Client.Tests;
 
+// Not alongside the other tests that start processes: they delay the report that triggers the cancel.
+[Collection("turbozip processes")]
 public sealed class CancellationTests : IDisposable
 {
     private readonly TempDir _temp = new();
@@ -25,11 +27,12 @@ public sealed class CancellationTests : IDisposable
 
     private On CancelOnceWriting => new(p => p.ProcessedBytes > 0, _cancel.Cancel);
 
-    // Long enough at level 9 with one thread to be cancelled half way.
+    // The report that cancels may be read hundreds of milliseconds late on a busy two-core runner: the operation
+    // must still be far from done by then.
     private string Zeros()
     {
         using var file = File.Create(_temp.At("zeros.bin"));
-        file.SetLength(256L << 20);
+        file.SetLength(1L << 30);
         return file.Name;
     }
 
@@ -57,7 +60,7 @@ public sealed class CancellationTests : IDisposable
         await _client.CompressAsync([zeros], _temp.At("x.zip"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _client.ExtractAsync(
-            _temp.At("x.zip"), _temp.At("out"), null, CancelAtStart, _cancel.Token));
+            _temp.At("x.zip"), _temp.At("out"), new() { Threads = 1 }, CancelAtStart, _cancel.Token));
 
         Assert.Equal([_temp.At("x.zip"), zeros], Files().Order());
     }
