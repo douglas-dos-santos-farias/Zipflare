@@ -37,3 +37,49 @@ jobs:
       - run: dotnet test tests/Turbozip.IntegrationTests -c Release --filter FullyQualifiedName~CliTests
         env:
           TURBOZIP_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.rid }}
+          path: publish/${{ matrix.exe }}
+          if-no-files-found: error
+
+  # The NuGet package with the AOT executables, used as a consumer would. Publishing it belongs to the release.
+  package:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-win-x64
+          path: artifacts/bin/win-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-linux-x64
+          path: artifacts/bin/linux-x64
+      - run: dotnet pack src/Turbozip.Client -c Release -p:TurbozipBinaries="$env:GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net48
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: artifacts/nuget/*.nupkg
+          if-no-files-found: error
+
+  # Restored on Linux, where the execute bit is lost on the way.
+  package-linux:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget
+          path: artifacts/nuget
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0

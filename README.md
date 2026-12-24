@@ -30,6 +30,10 @@ turbozip extract fotos.zip.001 -d restaurado
 - `--threads` vai de 1 a 1024.
 - A senha nunca é aceita como argumento: é pedida sem eco no terminal ou lida da entrada padrão (`--password-stdin`).
 
+## Pacote NuGet
+
+`Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). Ainda não está publicado no NuGet.org.
+
 ## Avisos
 
 - **Os nomes dos arquivos continuam visíveis** em um ZIP com senha: qualquer pessoa pode listar o conteúdo.
