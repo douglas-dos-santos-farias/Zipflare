@@ -118,6 +118,15 @@ public sealed class CliTests : IDisposable
         Assert.All(runs, r => Assert.DoesNotContain(Password, r.Output + r.Error));
     }
 
+    // .NET Framework may put a byte order mark before whatever is written to a child's stdin.
+    [Fact]
+    public void PasswordStdin_AcceptsUtf8Bom()
+    {
+        Succeeded(Cli.Run(Password + "\n", "compress", Tree(), "-o", At("x.zip"), "--encrypt", "--password-stdin", "--json"));
+
+        Succeeded(Cli.Run("\uFEFF" + Password + "\n", "test", At("x.zip"), "--password-stdin", "--json"));
+    }
+
     [Theory]
     [InlineData("", "--encrypt")] // no password
     [InlineData("", "--encrypt --password-stdin")] // end of input

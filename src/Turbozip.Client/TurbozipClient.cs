@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,7 +19,12 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         CancellationToken cancellationToken = default)
     {
         options ??= new CompressOptions();
-        return RunAsync(CommandLine.Compress(inputs, output, options), options.Password, progress, null, cancellationToken);
+        var args = CommandLine.Compress(inputs, output, options);
+        var full = Path.GetFullPath(output);
+        return RunAsync(
+            args, options.Password, progress, null,
+            started => Temporaries.Delete(Path.GetDirectoryName(full)!, Path.GetFileName(full), recursive: false, started),
+            cancellationToken);
     }
 
     public Task<TurbozipResult> ExtractAsync(
@@ -29,7 +35,12 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         CancellationToken cancellationToken = default)
     {
         options ??= new ExtractOptions();
-        return RunAsync(CommandLine.Extract(archive, destination, options), options.Password, progress, null, cancellationToken);
+        var args = CommandLine.Extract(archive, destination, options);
+        var full = Path.GetFullPath(destination);
+        return RunAsync(
+            args, options.Password, progress, null,
+            started => Temporaries.Delete(full, "", recursive: true, started),
+            cancellationToken);
     }
 
     /// <summary>Reads every entry to the end, checking it, without writing anything.</summary>
@@ -38,7 +49,7 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         string? password = null,
         IProgress<TurbozipProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
-        RunAsync(CommandLine.Test(archive, password), password, progress, null, cancellationToken);
+        RunAsync(CommandLine.Test(archive, password), password, progress, null, null, cancellationToken);
 
     public async Task<IReadOnlyList<TurbozipEntry>> ListAsync(string archive, CancellationToken cancellationToken = default)
     {
@@ -49,17 +60,22 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
             null,
             e => entries.Add(new TurbozipEntry(
                 e.Name ?? "", e.Size ?? 0, e.CompressedSize ?? 0, e.Modified ?? default, e.Encrypted ?? false)),
+            null,
             cancellationToken).ConfigureAwait(false);
         return entries;
     }
 
-    private Task<TurbozipResult> RunAsync(
+    private async Task<TurbozipResult> RunAsync(
         string[] args,
         string? password,
         IProgress<TurbozipProgress>? progress,
         Action<CliEvent>? onEntry,
-        CancellationToken ct) =>
-        CliProcess.RunAsync(
+        Action<DateTime>? cleanUp,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return await CliProcess.RunAsync(
             ExecutableLocator.Find(_options.ExecutablePath, ExecutableLocator.DefaultRoots()),
-            args, password, progress, onEntry, ct);
+            args, password, progress, onEntry, _options.CancelTimeout, cleanUp, ct).ConfigureAwait(false);
+    }
 }
