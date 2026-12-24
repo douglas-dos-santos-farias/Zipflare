@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Agent working files
 .superpowers/
+
+# Benchmark builds and results
+bench/out/
