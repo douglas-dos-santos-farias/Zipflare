@@ -11,7 +11,8 @@ jobs:
           - os: windows-latest
             rid: win-x64
             exe: turbozip.exe
-          - os: ubuntu-latest
+          # The oldest runner on purpose: the AOT binary needs at least the glibc of the machine that built it.
+          - os: ubuntu-22.04
             rid: linux-x64
             exe: turbozip
     runs-on: ${{ matrix.os }}
@@ -63,6 +64,9 @@ jobs:
       - run: dotnet pack src/Turbozip.Client -c Release -p:TurbozipBinaries="$env:GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget
       - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net48
       - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0
+      # A single-file application must still find the executable as a file next to it.
+      - run: dotnet publish tests/Turbozip.Client.Smoke -c Release -f net10.0 -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/single
+      - run: artifacts/single/Turbozip.Client.Smoke.exe
       - uses: actions/upload-artifact@v4
         with:
           name: nuget
@@ -72,7 +76,7 @@ jobs:
   # Restored on Linux, where the execute bit is lost on the way.
   package-linux:
     needs: package
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

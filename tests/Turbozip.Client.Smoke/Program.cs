@@ -31,6 +31,15 @@ try
     await client.CompressAsync(new[] { input }, archive, new CompressOptions { Password = Password });
     await client.ExtractAsync(archive, output, new ExtractOptions { Password = Password });
 
+#if NETFRAMEWORK
+    // Loaded from memory, as embedding and plugin hosts do: the assembly has no location.
+    var loaded = System.Reflection.Assembly.Load(File.ReadAllBytes(typeof(TurbozipClient).Assembly.Location));
+    var type = loaded.GetType(typeof(TurbozipClient).FullName!, throwOnError: true)!;
+    var list = type.GetMethod("ListAsync")!;
+    await (System.Threading.Tasks.Task)list.Invoke(
+        Activator.CreateInstance(type, new object?[] { null }), new object[] { archive, System.Threading.CancellationToken.None })!;
+#endif
+
     var same = data.SequenceEqual(File.ReadAllBytes(Path.Combine(output, "input.bin")));
     Console.WriteLine(same ? "ok" : "The extracted bytes differ.");
     return same ? 0 : 1;

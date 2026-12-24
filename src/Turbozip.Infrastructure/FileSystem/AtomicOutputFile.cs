@@ -18,7 +18,7 @@ internal sealed class AtomicOutputFile : IOutputFile
     {
         _destination = destination;
         _policy = policy;
-        _temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
+        _temporary = TemporaryName.For(destination);
         _stream = new FileStream(_temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 0, useAsync: true);
     }
 

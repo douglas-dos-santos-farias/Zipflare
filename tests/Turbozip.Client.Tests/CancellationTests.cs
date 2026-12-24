@@ -95,10 +95,10 @@ public sealed class CancellationTests : IDisposable
     }
 
     [Fact]
-    public void Delete_RemovesOnlyItsOwn()
+    public void Delete_RemovesOnlyTheTemporariesOfItsRun()
     {
-        var started = DateTime.UtcNow;
-        var suffix = $".{Guid.NewGuid():N}.tmp";
+        const string run = "0123456789abcdef";
+        var ours = run + "00000000000000aa";
         Directory.CreateDirectory(_temp.At("sub"));
         string Put(params string[] name)
         {
@@ -106,17 +106,15 @@ public sealed class CancellationTests : IDisposable
             return _temp.At(name);
         }
 
-        Put("x.zip" + suffix);
-        Put("sub", "x.zip.001" + suffix);
-        var busy = Put("x.zip.002" + suffix);
-        var old = Put("x.zip.003" + suffix);
-        File.SetLastWriteTimeUtc(old, started.AddHours(-1));
-        var notOurs = Put("x.zip.notes.tmp");
-        var otherName = Put("y.zip" + suffix);
+        Put($"x.zip.{ours}.tmp");
+        Put("sub", $"x.zip.001.{ours}.tmp");
+        // Another operation's closed volume, and another program's atomic write.
+        var other = Put($"x.zip.002.{Guid.NewGuid():N}.tmp");
+        var foreign = Put($"notes.{Guid.NewGuid():N}.tmp");
+        var notTemporary = Put($"x.zip.{ours}");
 
-        using (new FileStream(busy, FileMode.Open, FileAccess.Write, FileShare.None))
-            Temporaries.Delete(_temp.Path, "x.zip", recursive: true, started);
+        Temporaries.Delete(_temp.Path, run, recursive: true);
 
-        Assert.Equal(new[] { busy, old, notOurs, otherName }.Order(), Files().Order());
+        Assert.Equal(new[] { other, foreign, notTemporary }.Order(), Files().Order());
     }
 }

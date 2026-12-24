@@ -127,6 +127,22 @@ public sealed class CliTests : IDisposable
         Succeeded(Cli.Run("\uFEFF" + Password + "\n", "test", At("x.zip"), "--password-stdin", "--json"));
     }
 
+    // With Console.InputEncoding set to UTF-16, .NET Framework writes its mark and then our UTF-8 bytes.
+    [Fact]
+    public async Task PasswordStdin_IgnoresAnyByteOrderMark()
+    {
+        Succeeded(Cli.Run(Password + "\n", "compress", Tree(), "-o", At("x.zip"), "--encrypt", "--password-stdin", "--json"));
+
+        using var process = Cli.Start("test", At("x.zip"), "--password-stdin", "--json");
+        var output = process.StandardOutput.ReadToEndAsync();
+        await process.StandardInput.BaseStream.WriteAsync((byte[])[0xFF, 0xFE, .. System.Text.Encoding.UTF8.GetBytes(Password + "\n")]);
+        process.StandardInput.Close();
+        var text = await output;
+        Cli.Wait(process);
+
+        Succeeded(new CliResult(process.ExitCode, text, ""));
+    }
+
     [Theory]
     [InlineData("", "--encrypt")] // no password
     [InlineData("", "--encrypt --password-stdin")] // end of input

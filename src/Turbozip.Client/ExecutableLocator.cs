@@ -9,6 +9,7 @@ namespace Turbozip.Client;
 internal static class ExecutableLocator
 {
     private const int Executable = 0b111_101_101; // 0755
+    private const int CanExecute = 1; // X_OK
 
     /// <summary>The explicit path, else the one the package copied next to the application.</summary>
     public static string Find(string? explicitPath, IEnumerable<string> roots)
@@ -29,10 +30,18 @@ internal static class ExecutableLocator
         var found = candidates.FirstOrDefault(File.Exists)
             ?? throw new FileNotFoundException($"turbozip not found. Looked at: '{string.Join("', '", candidates)}'.");
 
-        // Restoring a package loses the execute bit. A failure means a read-only folder, where it must be set already.
+        // Restoring a package loses the execute bit.
         if (!windows)
-            _ = chmod(found, Executable);
+            EnsureExecutable(found, path => chmod(path, Executable) == 0, path => access(path, CanExecute) == 0);
         return found;
+    }
+
+    /// <summary>A failed chmod (another user's file, a read-only folder) is fine when the bit is already there.</summary>
+    internal static void EnsureExecutable(string path, Func<string, bool> makeExecutable, Func<string, bool> canExecute)
+    {
+        if (!makeExecutable(path) && !canExecute(path))
+            throw new UnauthorizedAccessException(
+                $"'{path}' is not executable and this user cannot change it. Run: chmod +x '{path}'");
     }
 
     public static IEnumerable<string> DefaultRoots()
@@ -40,10 +49,15 @@ internal static class ExecutableLocator
         yield return AppContext.BaseDirectory;
         // Classic ASP.NET: the base is the site, the assemblies are in bin.
         yield return Path.Combine(AppContext.BaseDirectory, "bin");
-        if (Path.GetDirectoryName(typeof(ExecutableLocator).Assembly.Location) is { Length: > 0 } folder)
-            yield return folder;
+        // Loaded from memory there is no location, and .NET Framework throws on the empty path.
+        var location = typeof(ExecutableLocator).Assembly.Location;
+        if (location.Length > 0)
+            yield return Path.GetDirectoryName(location)!;
     }
 
     [DllImport("libc", SetLastError = true)]
     private static extern int chmod(string path, int mode);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int access(string path, int mode);
 }

@@ -23,7 +23,7 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         var full = Path.GetFullPath(output);
         return RunAsync(
             args, options.Password, progress, null,
-            started => Temporaries.Delete(Path.GetDirectoryName(full)!, Path.GetFileName(full), recursive: false, started),
+            runId => Temporaries.Delete(Path.GetDirectoryName(full)!, runId, recursive: false),
             cancellationToken);
     }
 
@@ -39,7 +39,7 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         var full = Path.GetFullPath(destination);
         return RunAsync(
             args, options.Password, progress, null,
-            started => Temporaries.Delete(full, "", recursive: true, started),
+            runId => Temporaries.Delete(full, runId, recursive: true),
             cancellationToken);
     }
 
@@ -70,7 +70,7 @@ public sealed class TurbozipClient(TurbozipClientOptions? options = null)
         string? password,
         IProgress<TurbozipProgress>? progress,
         Action<CliEvent>? onEntry,
-        Action<DateTime>? cleanUp,
+        Action<string>? cleanUp,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

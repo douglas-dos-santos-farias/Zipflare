@@ -28,6 +28,8 @@ Também há `ExtractAsync`, `TestAsync` e `ListAsync`. O que não for informado 
 
 Fora de `win-x64` e `linux-x64`, ou para usar outro executável, defina `TurbozipClientOptions.ExecutablePath`.
 
+No Linux o executável exige glibc 2.35 ou mais nova (Ubuntu 22.04+, Debian 12+); não roda em musl (Alpine). O cliente marca o arquivo como executável; se o processo não for o dono dele (contêiner com `USER`), marque na imagem: `RUN chmod +x /app/turbozip/linux-x64/turbozip`.
+
 ## Erros
 
 | Exceção | Quando |
@@ -51,6 +53,7 @@ O `CancellationToken` pede a parada ao processo, que apaga os arquivos temporár
 
 - Se o seu processo morrer, o `turbozip` já iniciado continua até terminar.
 - No Windows a linha de comando tem cerca de 32 mil caracteres: para muitos arquivos, passe a pasta.
+- Com um `ExecutablePath` de versão anterior a este pacote, uma morte forçada pode deixar os temporários no disco.
 - Numa morte forçada no meio da troca de volumes com `Overwrite`, os volumes antigos podem ficar como `*.tmp`; o cliente não os apaga.
 
 ## Avisos sobre senha

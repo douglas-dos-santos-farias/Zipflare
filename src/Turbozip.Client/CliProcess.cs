@@ -23,7 +23,7 @@ internal static class CliProcess
         IProgress<TurbozipProgress>? progress,
         Action<CliEvent>? onEntry,
         TimeSpan cancelTimeout,
-        Action<DateTime>? cleanUp,
+        Action<string>? cleanUp,
         CancellationToken ct)
     {
         using var process = new Process
@@ -43,7 +43,8 @@ internal static class CliProcess
         };
         var exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         process.Exited += (_, _) => exited.TrySetResult(true);
-        var started = DateTime.UtcNow;
+        var runId = Temporaries.NewRunId();
+        process.StartInfo.EnvironmentVariables["TURBOZIP_RUN_ID"] = runId;
         process.Start();
         var killed = false;
         void KillNow() => killed |= Kill(process);
@@ -145,7 +146,7 @@ internal static class CliProcess
             if (killed)
             {
                 process.WaitForExit();
-                cleanUp?.Invoke(started);
+                cleanUp?.Invoke(runId);
             }
         }
     }

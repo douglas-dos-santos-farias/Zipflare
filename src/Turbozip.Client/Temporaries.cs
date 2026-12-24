@@ -1,28 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 
 namespace Turbozip.Client;
 
-/// <summary>What a killed turbozip leaves behind: files named <c>destination.guid.tmp</c>.</summary>
+/// <summary>What a killed turbozip leaves behind: files named <c>destination.guid.tmp</c>, the guid led by its run.</summary>
 internal static class Temporaries
 {
-    // Coarse file system clocks may put a file slightly before the process that made it.
-    private static readonly TimeSpan Slack = TimeSpan.FromSeconds(2);
-
-    private static readonly Regex Name = new(@"\.[0-9a-f]{32}\.tmp\z", RegexOptions.CultureInvariant);
+    /// <summary>16 hex digits, handed to the process in TURBOZIP_RUN_ID.</summary>
+    public static string NewRunId() => Guid.NewGuid().ToString("N").Substring(0, 16);
 
     /// <summary>
-    /// Best effort, and only what this run can have written: recent (the set being overwritten was renamed to
-    /// the same pattern, but keeps its date) and not held by anyone (another operation's).
+    /// Best effort, and only what carries the run: other operations, other programs and the set being overwritten
+    /// (renamed to temporaries without it) are left alone.
     /// </summary>
-    public static void Delete(string folder, string namePrefix, bool recursive, DateTime startedUtc)
+    public static void Delete(string folder, string runId, bool recursive)
     {
-        var comparison = RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
-            ? StringComparison.Ordinal
-            : StringComparison.OrdinalIgnoreCase;
         var folders = new Stack<string>();
         folders.Push(folder);
         while (folders.Count > 0)
@@ -32,9 +25,8 @@ internal static class Temporaries
             {
                 foreach (var path in Directory.GetFiles(current))
                 {
-                    var name = Path.GetFileName(path);
-                    if (name.StartsWith(namePrefix, comparison) && Name.IsMatch(name))
-                        TryDelete(path, startedUtc - Slack);
+                    if (IsOfRun(Path.GetFileName(path), runId))
+                        TryDelete(path);
                 }
 
                 if (!recursive)
@@ -54,14 +46,19 @@ internal static class Temporaries
         }
     }
 
-    private static void TryDelete(string path, DateTime since)
+    // name.<run><16 hex>.tmp
+    private static bool IsOfRun(string name, string runId)
+    {
+        var start = name.Length - ".tmp".Length - 32;
+        return start > 0 && name[start - 1] == '.' && name.EndsWith(".tmp", StringComparison.Ordinal)
+            && string.CompareOrdinal(name, start, runId, 0, runId.Length) == 0;
+    }
+
+    private static void TryDelete(string path)
     {
         try
         {
-            if (File.GetLastWriteTimeUtc(path) < since)
-                return;
-
-            new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose).Dispose();
+            File.Delete(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

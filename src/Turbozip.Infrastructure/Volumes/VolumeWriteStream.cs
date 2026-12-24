@@ -1,3 +1,5 @@
+using Turbozip.Infrastructure.FileSystem;
+
 namespace Turbozip.Infrastructure.Volumes;
 
 /// <summary>
@@ -97,7 +99,7 @@ internal sealed class VolumeWriteStream : Stream
 
     private FileStream Open()
     {
-        var path = $"{VolumeOutputFile.Part(_basePath, Temporaries.Count + 1)}.{Guid.NewGuid():N}.tmp";
+        var path = TemporaryName.For(VolumeOutputFile.Part(_basePath, Temporaries.Count + 1));
         var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 0, useAsync: true);
         Temporaries.Add(path);
         _room = _volumeSize;

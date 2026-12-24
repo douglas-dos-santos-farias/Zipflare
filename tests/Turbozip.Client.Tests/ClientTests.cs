@@ -207,6 +207,18 @@ public sealed class ClientTests : IDisposable
         Assert.Equal(Path.Combine(AppContext.BaseDirectory, "bin"), roots[1]);
     }
 
+    // A non-root process cannot chmod a file of another user: say what to do instead of "Permission denied".
+    [Fact]
+    public void EnsureExecutable_SaysHowToFixWhatItCannot()
+    {
+        var error = Assert.Throws<UnauthorizedAccessException>(
+            () => ExecutableLocator.EnsureExecutable("/app/turbozip", _ => false, _ => false));
+
+        Assert.Contains("chmod +x '/app/turbozip'", error.Message);
+        ExecutableLocator.EnsureExecutable("/app/turbozip", _ => false, _ => true); // already executable
+        ExecutableLocator.EnsureExecutable("/app/turbozip", _ => true, _ => false); // fixed by us
+    }
+
     // Restoring a package loses the execute bit.
     [Fact]
     public void Find_MakesThePackagedFileExecutable()
