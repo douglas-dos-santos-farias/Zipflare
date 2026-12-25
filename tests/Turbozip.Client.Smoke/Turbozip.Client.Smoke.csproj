@@ -7,10 +7,12 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The release tests the version it is about to publish. -->
+    <TurbozipVersion Condition="'$(TurbozipVersion)' == ''">0.1.0</TurbozipVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Turbozip.Client" Version="0.1.0" />
+    <PackageReference Include="Turbozip.Client" Version="$(TurbozipVersion)" />
   </ItemGroup>
 
 </Project>
