@@ -28,11 +28,11 @@ public sealed class CancellationTests : IDisposable
     private On CancelOnceWriting => new(p => p.ProcessedBytes > 0, _cancel.Cancel);
 
     // The report that cancels may be read hundreds of milliseconds late on a busy two-core runner: the operation
-    // must still be far from done by then. Only the test that compresses it all asks for less.
-    private string Zeros(long length = 4L << 30)
+    // must still be far from done by then.
+    private string Zeros()
     {
         using var file = File.Create(_temp.At("zeros.bin"));
-        file.SetLength(length);
+        file.SetLength(4L << 30);
         return file.Name;
     }
 
@@ -56,7 +56,7 @@ public sealed class CancellationTests : IDisposable
     [Fact]
     public async Task Cancel_Extract_Throws_AndLeavesNoFiles()
     {
-        var zeros = Zeros(1L << 30);
+        var zeros = Zeros();
         await _client.CompressAsync([zeros], _temp.At("x.zip"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _client.ExtractAsync(
