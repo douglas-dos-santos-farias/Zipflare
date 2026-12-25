@@ -62,7 +62,7 @@ git tag vX.Y.Z origin/main
 git push origin vX.Y.Z
 ```
 
-A tag cria a release e publica o pacote NuGet no GitHub Packages. Nunca reutilize uma versão: o feed manteria o pacote antigo.
+A tag cria a release e publica o pacote NuGet no GitHub Packages. Nunca reutilize uma versão: o feed manteria o pacote antigo. Se o workflow falhar, use "Re-run failed jobs", e não "Re-run all jobs": uma nova compilação deixaria a release diferente do pacote já enviado.
 
 ## Avisos
 
