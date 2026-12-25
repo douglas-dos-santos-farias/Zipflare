@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Everything but the publishing, when the release itself changes.
+  pull_request:
+    paths: ['.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-22.04
+    outputs:
+      value: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            v="${GITHUB_REF_NAME#v}"
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Tag $GITHUB_REF_NAME: use vX.Y.Z or vX.Y.Z-suffix"; exit 1; }
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag $GITHUB_REF_NAME is not on main"; exit 1; }
+          else
+            v="0.0.0-dev.$GITHUB_RUN_NUMBER"
+          fi
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.value }}
+
+  release:
+    needs: [version, ci]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+      - name: Assemble
+        run: |
+          mkdir dist
+          chmod +x in/cli-linux-x64/turbozip in/gui-linux-x64/turbozip-gui
+          in/cli-linux-x64/turbozip --version | grep -F "$VERSION"
+          for d in in/cli-* in/gui-*; do cp LICENSE "$d/"; rm -f "$d"/*.pdb "$d"/*.dbg; done
+          (cd in/cli-win-x64 && zip -r "../../dist/turbozip-cli-$VERSION-win-x64.zip" .)
+          (cd in/gui-win-x64 && zip -r "../../dist/turbozip-gui-$VERSION-win-x64.zip" .)
+          tar -czf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" -C in/cli-linux-x64 .
+          tar -czf "dist/turbozip-gui-$VERSION-linux-x64.tar.gz" -C in/gui-linux-x64 .
+          cp in/nuget/*.nupkg dist/
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          tar -tvzf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" | grep -E '^-rwx.* \./turbozip$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      # First the package: --skip-duplicate makes a re-run safe, and the release only shows up complete.
+      - if: github.ref_type == 'tag'
+        run: dotnet nuget push "dist/*.nupkg" --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key "$GH_TOKEN" --skip-duplicate
+      - if: github.ref_type == 'tag'
+        run: |
+          pre=""; [[ "$VERSION" == *-* ]] && pre=--prerelease
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes $pre
