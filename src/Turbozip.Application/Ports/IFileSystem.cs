@@ -13,7 +13,8 @@ public interface IFileSystem
     /// written, so a file at <paramref name="excludedPath"/> itself is an ordinary input.
     /// </summary>
     IReadOnlyList<SourceFile> Scan(
-        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false);
+        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false,
+        CancellationToken ct = default);
 
     Stream OpenRead(string path);
 

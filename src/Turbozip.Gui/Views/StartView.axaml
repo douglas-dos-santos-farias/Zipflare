@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Turbozip.Gui.ViewModels"
+             xmlns:controls="using:Turbozip.Gui.Controls"
+             x:Class="Turbozip.Gui.Views.StartView"
+             x:DataType="vm:StartPage">
+  <Border Classes="panel drop" Margin="20">
+    <DockPanel Margin="36,32,36,36">
+      <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,28,0,0">
+        <TextBlock Text="Drop files or folders here" FontSize="34" FontWeight="Bold" LetterSpacing="-0.8" />
+        <TextBlock Classes="muted" FontSize="15" TextWrapping="Wrap"
+                   Text="They become a .zip, compressed on every core. Drop a .zip or .zip.001 to open it instead." />
+        <WrapPanel ItemSpacing="10" LineSpacing="10" Margin="0,16,0,0">
+            <Button Classes="accent" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AddFilesCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource FileIcon}" />
+                <TextBlock Text="Add files" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AddFolderCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource FolderIcon}" />
+                <TextBlock Text="Add folder" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenArchiveCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource ArchiveIcon}" />
+                <TextBlock Text="Open archive" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+        </WrapPanel>
+      </StackPanel>
+      <controls:BlockGrid Classes="hero" Cell="22" Gap="6" Gathers="True" FollowsPointer="True" AutomationProperties.AccessibilityView="Raw" />
+    </DockPanel>
+  </Border>
+</UserControl>
