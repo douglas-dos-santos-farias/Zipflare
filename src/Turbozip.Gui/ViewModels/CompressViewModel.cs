@@ -45,6 +45,9 @@ public sealed partial class CompressViewModel : ObservableObject
     public partial int VolumeIndex { get; set; }
 
     [ObservableProperty]
+    public partial int ThreadsIndex { get; set; }
+
+    [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
     public void AddPaths(IEnumerable<string> paths)
@@ -112,7 +115,7 @@ public sealed partial class CompressViewModel : ObservableObject
         var request = new CompressRequest(
             [.. Inputs.Select(i => i.Path)],
             output,
-            new CompressionSettings(Level, VolumeSize: volumeSize),
+            new CompressionSettings(Level, ThreadChoices.Value(ThreadsIndex), VolumeSize: volumeSize),
             Password.Length > 0 ? Password : null,
             policy);
         var operation = new OperationViewModel(

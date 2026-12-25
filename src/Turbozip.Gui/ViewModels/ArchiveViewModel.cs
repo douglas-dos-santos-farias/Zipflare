@@ -84,6 +84,9 @@ public sealed partial class ArchiveViewModel : ObservableObject
     public partial int OverwriteIndex { get; set; }
 
     [ObservableProperty]
+    public partial int ThreadsIndex { get; set; }
+
+    [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
     private bool CanExtractAll => !IsPreparing && !string.IsNullOrWhiteSpace(Destination);
@@ -128,7 +131,8 @@ public sealed partial class ArchiveViewModel : ObservableObject
         }
 
         var request = new ExtractRequest(
-            _path, Destination.Trim(), password, (OverwritePolicy)OverwriteIndex, Only: only);
+            _path, Destination.Trim(), password, (OverwritePolicy)OverwriteIndex,
+            ThreadChoices.Value(ThreadsIndex), only);
         _show(new OperationViewModel(
             $"Extracting {Name}",
             $"Extracted {Name}",

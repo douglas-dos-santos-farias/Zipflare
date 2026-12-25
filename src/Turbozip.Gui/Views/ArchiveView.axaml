@@ -22,17 +22,22 @@
           <TextBox Name="Destination" Grid.Column="1" Text="{Binding Destination}" />
           <Button Grid.Column="2" Content="Browse" Command="{Binding BrowseCommand}" />
         </Grid>
-        <Grid ColumnDefinitions="90,190,*,Auto,Auto" ColumnSpacing="10">
+        <Grid ColumnDefinitions="90,190,*,Auto,110" ColumnSpacing="10">
           <Label Target="Exists" Content="If it exists" VerticalAlignment="Center" />
           <ComboBox Name="Exists" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding OverwriteIndex}">
             <ComboBoxItem Content="Stop with an error" />
             <ComboBoxItem Content="Overwrite" />
             <ComboBoxItem Content="Skip" />
           </ComboBox>
-          <Button Grid.Column="3" Content="Extract all" Command="{Binding ExtractAllCommand}" />
-          <Button Grid.Column="4" Classes="accent" IsDefault="True" Content="{Binding SelectedLabel}"
-                  Command="{Binding ExtractSelectedCommand}" />
+          <Label Grid.Column="3" Target="Threads" Content="Threads" VerticalAlignment="Center" />
+          <ComboBox Name="Threads" Grid.Column="4" HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Static vm:ThreadChoices.Items}" SelectedIndex="{Binding ThreadsIndex}" />
         </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+          <Button Content="Extract all" Command="{Binding ExtractAllCommand}" />
+          <Button Classes="accent" IsDefault="True" Content="{Binding SelectedLabel}"
+                  Command="{Binding ExtractSelectedCommand}" />
+        </StackPanel>
       </StackPanel>
     </Border>
 

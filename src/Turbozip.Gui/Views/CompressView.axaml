@@ -60,15 +60,22 @@
                      AutomationProperties.Name="Repeat the password" />
             <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="File names stay visible without the password." />
           </StackPanel>
-          <StackPanel Spacing="6">
-            <Label Target="Volumes" Content="Split into volumes" />
-            <ComboBox Name="Volumes" HorizontalAlignment="Stretch" SelectedIndex="{Binding VolumeIndex}">
-              <ComboBoxItem Content="Don't split" />
-              <ComboBoxItem Content="100 MiB" />
-              <ComboBoxItem Content="700 MiB" />
-              <ComboBoxItem Content="4 GiB" />
-            </ComboBox>
-          </StackPanel>
+          <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
+            <StackPanel Spacing="6">
+              <Label Target="Volumes" Content="Split into volumes" />
+              <ComboBox Name="Volumes" HorizontalAlignment="Stretch" SelectedIndex="{Binding VolumeIndex}">
+                <ComboBoxItem Content="Don't split" />
+                <ComboBoxItem Content="100 MiB" />
+                <ComboBoxItem Content="700 MiB" />
+                <ComboBoxItem Content="4 GiB" />
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6">
+              <Label Target="Threads" Content="Threads" />
+              <ComboBox Name="Threads" HorizontalAlignment="Stretch"
+                        ItemsSource="{x:Static vm:ThreadChoices.Items}" SelectedIndex="{Binding ThreadsIndex}" />
+            </StackPanel>
+          </Grid>
         </StackPanel>
       </ScrollViewer>
     </DockPanel>

@@ -36,7 +36,7 @@ turbozip extract fotos.zip.001 -d restaurado
 dotnet run --project src/Turbozip.Gui -c Release
 ```
 
-Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com nível, senha e volumes, abre um ZIP e extrai tudo ou só o que for selecionado, com progresso, velocidade, tempo restante e cancelamento.
+Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com nível, senha, volumes e número de threads, abre um ZIP e extrai tudo ou só o que for selecionado, com progresso, velocidade, tempo restante e cancelamento.
 
 - Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
 - Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
