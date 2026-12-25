@@ -13,15 +13,32 @@
           <Button Content="Add folder" Command="{Binding AddFoldersCommand}" />
           <Button Content="Clear list" Command="{Binding ClearCommand}" />
         </WrapPanel>
-        <ListBox ItemsSource="{Binding Inputs}" Background="Transparent">
+        <ListBox ItemsSource="{Binding Rows}" Background="Transparent" AutomationProperties.Name="Inputs">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="8,2" />
+              <Setter Property="MinHeight" Value="36" />
+            </Style>
+          </ListBox.Styles>
           <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:InputItem">
-              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                <TextBlock Text="{Binding Path}" TextTrimming="PrefixCharacterEllipsis" VerticalAlignment="Center"
-                           ToolTip.Tip="{Binding Path}" />
-                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" />
-                <Button Grid.Column="2" Content="×" Background="Transparent" AutomationProperties.Name="Remove"
-                        ToolTip.Tip="Remove" Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+            <DataTemplate x:DataType="vm:InputRow">
+              <Grid ColumnDefinitions="Auto,32,*,Auto,40" ColumnSpacing="8" MinHeight="32">
+                <Border Width="{Binding Indent}" />
+                <Panel Grid.Column="1">
+                  <Button Padding="0" MinHeight="28" Width="32" Background="Transparent" IsVisible="{Binding IsFolder}"
+                          Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}">
+                    <Panel>
+                      <TextBlock Text="▸" FontSize="18" IsVisible="{Binding !IsExpanded}" AutomationProperties.Name="Expand folder" />
+                      <TextBlock Text="▾" FontSize="18" IsVisible="{Binding IsExpanded}" AutomationProperties.Name="Collapse folder" />
+                    </Panel>
+                  </Button>
+                </Panel>
+                <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="PrefixCharacterEllipsis"
+                           VerticalAlignment="Center" ToolTip.Tip="{Binding Path}" />
+                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Content="×" Background="Transparent" IsVisible="{Binding IsInput}"
+                        AutomationProperties.Name="Remove" ToolTip.Tip="Remove"
+                        Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>

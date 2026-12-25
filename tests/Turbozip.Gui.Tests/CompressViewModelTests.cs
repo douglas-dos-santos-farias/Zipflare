@@ -154,4 +154,65 @@ public sealed class CompressViewModelTests : IDisposable
         other.AddPaths([_dir.File("a.zip", [1])]);
         Assert.Equal(_dir.At("a-archive.zip"), other.Output);
     }
+
+    private CompressViewModel WithFolder()
+    {
+        _dir.File("p/b.txt", [1, 2]);
+        _dir.File("p/sub/c.txt", [1]);
+        var viewModel = New();
+        viewModel.AddPaths([_dir.At("p")]);
+        return viewModel;
+    }
+
+    private static IEnumerable<(string, int, string)> Shown(CompressViewModel viewModel) =>
+        viewModel.Rows.Select(r => (r.Name, r.Depth, r.SizeText));
+
+    [Fact]
+    public void Folder_ShowsItsContentNested_FoldersFirst()
+    {
+        var viewModel = WithFolder();
+
+        Assert.Equal([(_dir.At("p"), 0, "folder"), ("sub", 1, "folder"), ("b.txt", 1, "2 B")], Shown(viewModel));
+        Assert.Single(viewModel.Inputs); // what gets compressed is still the folder
+    }
+
+    [Fact]
+    public void Subfolder_ExpandsAndCollapses()
+    {
+        var viewModel = WithFolder();
+        var sub = viewModel.Rows[1];
+
+        viewModel.ToggleCommand.Execute(sub);
+        Assert.Equal(["sub", "c.txt", "b.txt"], viewModel.Rows.Skip(1).Select(r => r.Name));
+        Assert.Equal(2, viewModel.Rows[2].Depth);
+
+        viewModel.ToggleCommand.Execute(viewModel.Rows[0]);
+        Assert.Single(viewModel.Rows);
+        Assert.False(viewModel.Rows[0].IsExpanded);
+    }
+
+    [Fact]
+    public void RemovingAFolder_TakesItsRows()
+    {
+        var viewModel = WithFolder();
+        viewModel.AddPaths([_dir.File("z.txt", [1])]);
+
+        viewModel.RemoveCommand.Execute(viewModel.Inputs[0]);
+        Assert.Equal([_dir.At("z.txt")], viewModel.Rows.Select(r => r.Name));
+
+        viewModel.ClearCommand.Execute(null);
+        Assert.Empty(viewModel.Rows);
+    }
+
+    [Fact]
+    public void FolderGoneBeforeExpanding_ShowsAnError()
+    {
+        var viewModel = WithFolder();
+        Directory.Delete(_dir.At("p/sub"), recursive: true);
+
+        viewModel.ToggleCommand.Execute(viewModel.Rows[1]);
+
+        Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
+        Assert.False(viewModel.Rows[1].IsExpanded);
+    }
 }

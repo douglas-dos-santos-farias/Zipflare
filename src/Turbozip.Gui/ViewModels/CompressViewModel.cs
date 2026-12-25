@@ -7,7 +7,27 @@ using Turbozip.Gui.Services;
 
 namespace Turbozip.Gui.ViewModels;
 
-public sealed record InputItem(string Path, string SizeText);
+/// <summary>A line of the inputs list: an input itself (depth 0) or something inside an input folder.</summary>
+public sealed partial class InputRow(string path, string name, string sizeText, int depth, bool isFolder) : ObservableObject
+{
+    public string Path { get; } = path;
+
+    /// <summary>The whole path for an input, only the name for what is inside one.</summary>
+    public string Name { get; } = name;
+
+    public string SizeText { get; } = sizeText;
+
+    public int Depth { get; } = depth;
+
+    public double Indent => Depth * 20;
+
+    public bool IsFolder { get; } = isFolder;
+
+    public bool IsInput => Depth == 0;
+
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
+}
 
 public sealed partial class CompressViewModel : ObservableObject
 {
@@ -26,7 +46,11 @@ public sealed partial class CompressViewModel : ObservableObject
 
     public static IReadOnlyList<long?> VolumeSizes { get; } = [null, 100L << 20, 700L << 20, 4L << 30];
 
-    public ObservableCollection<InputItem> Inputs { get; } = [];
+    /// <summary>What gets compressed.</summary>
+    public ObservableCollection<InputRow> Inputs { get; } = [];
+
+    /// <summary>What the list shows: the inputs, each followed by the open part of its content.</summary>
+    public ObservableCollection<InputRow> Rows { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CompressCommand))]
@@ -62,7 +86,11 @@ public sealed partial class CompressViewModel : ObservableObject
 
             if (Inputs.Count == 0 && Output.Length == 0)
                 Output = _suggested = Suggest(path, isFolder);
-            Inputs.Add(new InputItem(path, isFolder ? "folder" : Format.Size(file.Length)));
+            var input = new InputRow(path, path, isFolder ? "folder" : Format.Size(file.Length), 0, isFolder);
+            Inputs.Add(input);
+            Rows.Add(input);
+            if (isFolder)
+                Toggle(input);
         }
 
         // Compressing a .zip: the name suggested for the output is then an input. A name the user typed is left alone.
@@ -84,10 +112,66 @@ public sealed partial class CompressViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Remove(InputItem item) => Inputs.Remove(item);
+    private void Toggle(InputRow folder)
+    {
+        var next = Rows.IndexOf(folder) + 1;
+        if (folder.IsExpanded)
+        {
+            RemoveContent(folder);
+            folder.IsExpanded = false;
+            return;
+        }
+
+        // ponytail: one level, read on the UI thread and inserted row by row; move it off if huge folders stutter.
+        try
+        {
+            foreach (var child in Content(folder))
+                Rows.Insert(next++, child);
+            folder.IsExpanded = true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = e.Message;
+        }
+    }
 
     [RelayCommand]
-    private void Clear() => Inputs.Clear();
+    private void Remove(InputRow input)
+    {
+        RemoveContent(input);
+        Rows.Remove(input);
+        Inputs.Remove(input);
+    }
+
+    [RelayCommand]
+    private void Clear()
+    {
+        Rows.Clear();
+        Inputs.Clear();
+    }
+
+    private void RemoveContent(InputRow folder)
+    {
+        var next = Rows.IndexOf(folder) + 1;
+        while (next < Rows.Count && Rows[next].Depth > folder.Depth)
+            Rows.RemoveAt(next);
+    }
+
+    /// <summary>Folders first, then files, hidden ones included since they are compressed too.</summary>
+    private static List<InputRow> Content(InputRow folder) =>
+    [
+        .. new DirectoryInfo(folder.Path)
+            .EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false })
+            .OrderBy(i => i is not DirectoryInfo)
+            .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(i => new InputRow(
+                i.FullName,
+                i.Name,
+                // The engine leaves links out: say so rather than offer to open them.
+                i.LinkTarget is not null ? "link, skipped" : i is FileInfo file ? Format.Size(file.Length) : "folder",
+                folder.Depth + 1,
+                i is DirectoryInfo && i.LinkTarget is null)),
+    ];
 
     private bool CanCompress => Inputs.Count > 0 && !string.IsNullOrWhiteSpace(Output);
 
