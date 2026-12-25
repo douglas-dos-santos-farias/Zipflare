@@ -1,8 +1,74 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Turbozip.Gui.Controls"
              x:Class="Turbozip.Gui.App"
              RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary x:Key="Light">
+        <SolidColorBrush x:Key="GroundBrush" Color="#F3F5F8" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="InkBrush" Color="#15202B" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#536070" />
+        <SolidColorBrush x:Key="LineBrush" Color="#D5DBE3" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#1F4FD8" />
+        <SolidColorBrush x:Key="SelectedBrush" Color="#E5ECFC" />
+        <SolidColorBrush x:Key="EmptyBlockBrush" Color="#DCE1E9" />
+        <SolidColorBrush x:Key="WarningBrush" Color="#7A4B00" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#B3261E" />
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="Dark">
+        <SolidColorBrush x:Key="GroundBrush" Color="#141A21" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#1C242E" />
+        <SolidColorBrush x:Key="InkBrush" Color="#E8EDF3" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#9AA6B6" />
+        <SolidColorBrush x:Key="LineBrush" Color="#2E3947" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#6E93FF" />
+        <SolidColorBrush x:Key="SelectedBrush" Color="#22335C" />
+        <SolidColorBrush x:Key="EmptyBlockBrush" Color="#2E3947" />
+        <SolidColorBrush x:Key="WarningBrush" Color="#E0A84E" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#FF8A80" />
+        <SolidColorBrush x:Key="AccentButtonForeground" Color="#141A21" />
+        <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#141A21" />
+        <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#141A21" />
+      </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
   <Application.Styles>
-    <FluentTheme />
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#1F4FD8" />
+        <ColorPaletteResources x:Key="Dark" Accent="#6E93FF" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="controls|BlockGrid">
+      <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Empty" Value="{DynamicResource EmptyBlockBrush}" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="16,6" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
   </Application.Styles>
 </Application>

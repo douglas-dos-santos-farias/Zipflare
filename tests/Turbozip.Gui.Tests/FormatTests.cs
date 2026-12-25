@@ -16,4 +16,7 @@ public class FormatTests
     [InlineData(7500, "2 h 05 min")]
     public void Duration_Formats(int seconds, string expected) =>
         Assert.Equal(expected, Format.Duration(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void Duration_UnderASecond_IsNotZero() => Assert.Equal("1 s", Format.Duration(TimeSpan.FromMilliseconds(500)));
 }

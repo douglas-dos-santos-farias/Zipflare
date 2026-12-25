@@ -1,5 +1,31 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Turbozip.Gui.ViewModels"
+        xmlns:views="using:Turbozip.Gui.Views"
         x:Class="Turbozip.Gui.Views.MainWindow"
-        Title="TurboZip"
-        Width="880" Height="600" MinWidth="720" MinHeight="520" />
+        x:DataType="vm:MainViewModel"
+        Title="{Binding Title}"
+        Width="880" Height="600" MinWidth="720" MinHeight="520"
+        Background="{DynamicResource GroundBrush}" Foreground="{DynamicResource InkBrush}"
+        DragDrop.AllowDrop="True">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Classes="error" Margin="24,0,24,12" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <ContentControl Content="{Binding Page}">
+      <ContentControl.DataTemplates>
+        <DataTemplate x:DataType="vm:StartPage">
+          <views:StartView />
+        </DataTemplate>
+        <DataTemplate x:DataType="vm:CompressViewModel">
+          <views:CompressView />
+        </DataTemplate>
+        <DataTemplate x:DataType="vm:ArchiveViewModel">
+          <views:ArchiveView />
+        </DataTemplate>
+        <DataTemplate x:DataType="vm:OperationViewModel">
+          <views:OperationView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </DockPanel>
+</Window>

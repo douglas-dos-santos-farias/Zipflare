@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Turbozip.Gui.ViewModels"
+             xmlns:controls="using:Turbozip.Gui.Controls"
+             x:Class="Turbozip.Gui.Views.OperationView"
+             x:DataType="vm:OperationViewModel">
+  <DockPanel Margin="40,32">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,24">
+      <TextBlock Classes="heading" Text="{Binding Title}" VerticalAlignment="Bottom" />
+      <TextBlock Grid.Column="1" Text="{Binding Percent}" FontSize="56" FontWeight="Bold"
+                 Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+    <controls:BlockGrid DockPanel.Dock="Top" Fraction="{Binding Fraction}" Margin="0,0,0,24" />
+
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,16,0,0">
+      <TextBlock Classes="muted" Text="{Binding CurrentEntry}" TextTrimming="PrefixCharacterEllipsis"
+                 VerticalAlignment="Center" IsVisible="{Binding IsRunning}" />
+      <Button Grid.Column="1" Content="Cancel" IsCancel="True" IsVisible="{Binding IsRunning}" Command="{Binding CancelCommand}" />
+      <Button Grid.Column="1" Classes="accent" Content="Close" IsDefault="True" IsVisible="{Binding !IsRunning}"
+              Command="{Binding CloseCommand}" />
+    </Grid>
+
+    <ScrollViewer>
+      <StackPanel Spacing="16">
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16" IsVisible="{Binding IsRunning}">
+          <StackPanel Grid.Column="0" Spacing="4">
+            <TextBlock Classes="muted" Text="Processed" />
+            <TextBlock Text="{Binding Processed}" FontSize="22" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Classes="muted" Text="Speed" />
+            <TextBlock Text="{Binding Speed}" FontSize="22" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <TextBlock Classes="muted" Text="Time left" />
+            <TextBlock Text="{Binding TimeLeft}" FontSize="22" FontWeight="SemiBold" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap"
+                   IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Spacing="6" IsVisible="{Binding !!Warnings.Count}">
+          <TextBlock Text="{Binding Warnings.Count, StringFormat='Warnings: {0}'}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource WarningBrush}" />
+          <ListBox ItemsSource="{Binding Warnings}" MaxHeight="120" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

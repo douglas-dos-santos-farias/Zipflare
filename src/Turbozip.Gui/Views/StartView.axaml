@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Turbozip.Gui.ViewModels"
+             xmlns:controls="using:Turbozip.Gui.Controls"
+             x:Class="Turbozip.Gui.Views.StartView"
+             x:DataType="vm:StartPage">
+  <Grid Margin="24">
+    <Rectangle Stroke="{DynamicResource MutedBrush}" StrokeThickness="2" StrokeDashArray="4,3"
+               RadiusX="8" RadiusY="8" Fill="{DynamicResource SurfaceBrush}" />
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+      <controls:BlockGrid Width="188" Rows="3" Cell="20" Gap="4" Fraction="0.46" Margin="0,0,0,12" />
+      <TextBlock Text="Drop files or folders to compress" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" />
+      <TextBlock Classes="muted" Text="Drop a single .zip or .zip.001 to open it" HorizontalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,8,0,0">
+        <Button Classes="accent" Content="Add files" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AddFilesCommand}" />
+        <Button Content="Add folder" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AddFolderCommand}" />
+        <Button Content="Open archive" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenArchiveCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

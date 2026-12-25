@@ -102,6 +102,10 @@ public sealed partial class OperationViewModel : ObservableObject, IProgress<Pro
 
     public void Refresh()
     {
+        // The final figures are set once, by the end of the run.
+        if (!IsRunning)
+            return;
+
         while (_warnings.TryDequeue(out var warning))
             Warnings.Add(warning);
 

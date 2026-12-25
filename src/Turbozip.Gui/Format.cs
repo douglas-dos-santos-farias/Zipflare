@@ -20,6 +20,8 @@ public static class Format
     {
         { TotalHours: >= 1 } => string.Create(CultureInfo.InvariantCulture, $"{(int)time.TotalHours} h {time.Minutes:00} min"),
         { TotalMinutes: >= 1 } => string.Create(CultureInfo.InvariantCulture, $"{time.Minutes} min {time.Seconds} s"),
+        // Something that did run never took "0 s".
+        { Ticks: > 0, TotalSeconds: < 1 } => "1 s",
         _ => string.Create(CultureInfo.InvariantCulture, $"{time.Seconds} s"),
     };
 }

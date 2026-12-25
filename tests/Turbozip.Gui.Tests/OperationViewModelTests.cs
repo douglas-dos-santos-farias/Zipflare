@@ -150,4 +150,19 @@ public class OperationViewModelTests
 
         Assert.Equal(1, closed);
     }
+
+    [Fact]
+    public async Task Refresh_AfterTheEnd_ChangesNothing()
+    {
+        var viewModel = New((progress, _, _) =>
+        {
+            progress.Report(new ProgressInfo(0, 0, ""));
+            return Task.CompletedTask;
+        });
+        await viewModel.RunAsync();
+
+        viewModel.Refresh();
+
+        Assert.Equal(("100%", 1d), (viewModel.Percent, viewModel.Fraction));
+    }
 }

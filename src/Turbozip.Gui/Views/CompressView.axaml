@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Turbozip.Gui.ViewModels"
+             xmlns:controls="using:Turbozip.Gui.Controls"
+             x:Class="Turbozip.Gui.Views.CompressView"
+             x:DataType="vm:CompressViewModel">
+  <Grid ColumnDefinitions="*,340">
+    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="16" ItemSpacing="10" LineSpacing="10">
+          <Button Content="Back" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).BackCommand}" />
+          <Button Content="Add files" Command="{Binding AddFilesCommand}" />
+          <Button Content="Add folder" Command="{Binding AddFoldersCommand}" />
+          <Button Content="Clear list" Command="{Binding ClearCommand}" />
+        </WrapPanel>
+        <ListBox ItemsSource="{Binding Inputs}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:InputItem">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding Path}" TextTrimming="PrefixCharacterEllipsis" VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding Path}" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="×" Background="Transparent" AutomationProperties.Name="Remove"
+                        ToolTip.Tip="Remove" Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Grid.Column="1" Margin="20">
+      <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button Classes="accent" Content="Compress" IsDefault="True" HorizontalAlignment="Stretch"
+                Command="{Binding CompressCommand}" />
+      </StackPanel>
+      <ScrollViewer>
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="6">
+            <Label Target="Output" Content="Save as" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Name="Output" Text="{Binding Output}" />
+              <Button Grid.Column="1" Content="Browse" Command="{Binding BrowseOutputCommand}" />
+            </Grid>
+          </StackPanel>
+          <StackPanel>
+            <Label Target="Level" Content="{Binding Level, StringFormat='Compression level: {0}'}" />
+            <Slider Name="Level" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Level}" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" Text="Store" FontSize="12" />
+              <TextBlock Grid.Column="1" Classes="muted" Text="Smallest" FontSize="12" />
+            </Grid>
+          </StackPanel>
+          <StackPanel Spacing="8">
+            <Label Target="Password" Content="Password (optional)" />
+            <TextBox Name="Password" PasswordChar="●" PlaceholderText="No password" Text="{Binding Password}" />
+            <TextBox PasswordChar="●" PlaceholderText="Repeat the password" Text="{Binding Repeat}"
+                     AutomationProperties.Name="Repeat the password" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="File names stay visible without the password." />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <Label Target="Volumes" Content="Split into volumes" />
+            <ComboBox Name="Volumes" HorizontalAlignment="Stretch" SelectedIndex="{Binding VolumeIndex}">
+              <ComboBoxItem Content="Don't split" />
+              <ComboBoxItem Content="100 MiB" />
+              <ComboBoxItem Content="700 MiB" />
+              <ComboBoxItem Content="4 GiB" />
+            </ComboBox>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>
