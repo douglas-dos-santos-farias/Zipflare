@@ -46,6 +46,24 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 
 `Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). Ainda não está publicado no NuGet.org.
 
+## Download
+
+Cada [release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) traz a CLI e a GUI em Native AOT para Windows (`.zip`) e Linux (`.tar.gz`), sem precisar do .NET instalado. No Windows, extraia a pasta inteira da GUI: o executável depende das bibliotecas ao lado dele. Confira o download com o `SHA256SUMS` da release:
+
+```
+sha256sum -c SHA256SUMS --ignore-missing          # Linux
+Get-FileHash .\turbozip-cli-<versão>-win-x64.zip   # Windows: compare com a linha do arquivo
+```
+
+## Publicar uma versão
+
+```
+git tag vX.Y.Z origin/main
+git push origin vX.Y.Z
+```
+
+A tag cria a release e publica o pacote NuGet no GitHub Packages. Nunca reutilize uma versão: o feed manteria o pacote antigo. Se o workflow falhar, use "Re-run failed jobs", e não "Re-run all jobs": uma nova compilação deixaria a release diferente do pacote já enviado.
+
 ## Avisos
 
 - **Os nomes dos arquivos continuam visíveis** em um ZIP com senha: qualquer pessoa pode listar o conteúdo.

@@ -4,9 +4,14 @@ Controla o executável Turbozip (ZIP paralelo, Zip64, AES-256, volumes) a partir
 
 ## Instalação
 
+O pacote está no GitHub Packages, num feed privado. Crie um token pessoal (classic) com `read:packages` e cadastre o feed uma vez:
+
 ```
+dotnet nuget add source "https://nuget.pkg.github.com/douglas-dos-santos-farias/index.json" --name turbozip --username SEU_USUARIO --password SEU_TOKEN
 dotnet add package Turbozip.Client
 ```
+
+No Linux, acrescente `--store-password-in-clear-text` ao primeiro comando. Não versione um `nuget.config` com o token. O GitHub Actions de outro repositório precisa receber acesso ao pacote.
 
 ## Uso
 
