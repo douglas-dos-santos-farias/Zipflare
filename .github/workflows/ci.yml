@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release runs all of this again, with the version of the tag.
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -38,7 +44,8 @@ jobs:
           # Writes several GiB: Linux only.
           TURBOZIP_LARGE_TESTS: ${{ runner.os == 'Linux' && '1' || '' }}
       # Trim and AOT warnings are errors, like every other warning.
-      - run: dotnet publish src/Turbozip.Cli -c Release -r ${{ matrix.rid }} -o publish
+      - run: dotnet publish src/Turbozip.Cli -c Release -r ${{ matrix.rid }} -o publish ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+        shell: bash
       - run: dotnet test tests/Turbozip.IntegrationTests -c Release --filter FullyQualifiedName~CliTests
         env:
           TURBOZIP_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
@@ -47,7 +54,8 @@ jobs:
           name: cli-${{ matrix.rid }}
           path: publish/${{ matrix.exe }}
           if-no-files-found: error
-      - run: dotnet publish src/Turbozip.Gui -c Release -r ${{ matrix.rid }} -o publish-gui
+      - run: dotnet publish src/Turbozip.Gui -c Release -r ${{ matrix.rid }} -o publish-gui ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+        shell: bash
       # Trimming can break the views only at run time: the window must open and stay open. Linux runners have no display.
       - if: runner.os == 'Windows'
         shell: pwsh
@@ -80,11 +88,15 @@ jobs:
         with:
           name: cli-linux-x64
           path: artifacts/bin/linux-x64
-      - run: dotnet pack src/Turbozip.Client -c Release -p:TurbozipBinaries="$env:GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net48
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0
+      - run: dotnet pack src/Turbozip.Client -c Release -p:TurbozipBinaries="$GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+        shell: bash
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net48 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+        shell: bash
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+        shell: bash
       # A single-file application must still find the executable as a file next to it.
-      - run: dotnet publish tests/Turbozip.Client.Smoke -c Release -f net10.0 -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/single
+      - run: dotnet publish tests/Turbozip.Client.Smoke -c Release -f net10.0 -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/single ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+        shell: bash
       - run: artifacts/single/Turbozip.Client.Smoke.exe
       - uses: actions/upload-artifact@v4
         with:
@@ -105,4 +117,5 @@ jobs:
         with:
           name: nuget
           path: artifacts/nuget
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0
+      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+        shell: bash
