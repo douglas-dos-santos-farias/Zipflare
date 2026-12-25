@@ -1,0 +1,134 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Turbozip.Application.UseCases;
+using Turbozip.Domain;
+using Turbozip.Gui.Services;
+
+namespace Turbozip.Gui.ViewModels;
+
+public sealed record InputItem(string Path, string SizeText);
+
+public sealed partial class CompressViewModel : ObservableObject
+{
+    private readonly Engine _engine;
+    private readonly IDialogs _dialogs;
+    private readonly Action<OperationViewModel> _show;
+
+    public CompressViewModel(Engine engine, IDialogs dialogs, Action<OperationViewModel> show)
+    {
+        _engine = engine;
+        _dialogs = dialogs;
+        _show = show;
+        Inputs.CollectionChanged += (_, _) => CompressCommand.NotifyCanExecuteChanged();
+    }
+
+    public static IReadOnlyList<long?> VolumeSizes { get; } = [null, 100L << 20, 700L << 20, 4L << 30];
+
+    public ObservableCollection<InputItem> Inputs { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CompressCommand))]
+    public partial string Output { get; set; } = "";
+
+    [ObservableProperty]
+    public partial int Level { get; set; } = 6;
+
+    [ObservableProperty]
+    public partial string Password { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Repeat { get; set; } = "";
+
+    [ObservableProperty]
+    public partial int VolumeIndex { get; set; }
+
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; set; }
+
+    public void AddPaths(IEnumerable<string> paths)
+    {
+        var comparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+        foreach (var path in paths.Select(p => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p))))
+        {
+            var isFolder = Directory.Exists(path);
+            var file = new FileInfo(path);
+            if ((!isFolder && !file.Exists) || Inputs.Any(i => comparer.Equals(i.Path, path)))
+                continue;
+
+            if (Inputs.Count == 0 && Output.Length == 0)
+                Output = Suggest(path, isFolder);
+            Inputs.Add(new InputItem(path, isFolder ? "folder" : Format.Size(file.Length)));
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddFiles() => AddPaths(await _dialogs.PickFilesAsync());
+
+    [RelayCommand]
+    private async Task AddFolders() => AddPaths(await _dialogs.PickFoldersAsync());
+
+    [RelayCommand]
+    private async Task BrowseOutput()
+    {
+        if (await _dialogs.PickOutputAsync(Output) is { } picked)
+            Output = picked;
+    }
+
+    [RelayCommand]
+    private void Remove(InputItem item) => Inputs.Remove(item);
+
+    [RelayCommand]
+    private void Clear() => Inputs.Clear();
+
+    private bool CanCompress => Inputs.Count > 0 && !string.IsNullOrWhiteSpace(Output);
+
+    [RelayCommand(CanExecute = nameof(CanCompress))]
+    private async Task Compress()
+    {
+        ErrorMessage = null;
+        if (Password != Repeat)
+        {
+            ErrorMessage = "The passwords do not match.";
+            return;
+        }
+
+        var output = Output.Trim();
+        var volumeSize = VolumeSizes[VolumeIndex];
+        var name = Path.GetFileName(output);
+        var policy = OverwritePolicy.Fail;
+        if (File.Exists(volumeSize is null ? output : output + ".001"))
+        {
+            if (!await _dialogs.ConfirmAsync($"Replace {name}?"))
+                return;
+            policy = OverwritePolicy.Overwrite;
+        }
+
+        var request = new CompressRequest(
+            [.. Inputs.Select(i => i.Path)],
+            output,
+            new CompressionSettings(Level, VolumeSize: volumeSize),
+            Password.Length > 0 ? Password : null,
+            policy);
+        var operation = new OperationViewModel(
+            $"Compressing {name}",
+            $"Compressed {name}",
+            (progress, warn, ct) => _engine.Compress.ExecuteAsync(request, progress, warn, ct));
+        operation.Closed += () =>
+        {
+            if (operation.State == OperationState.Succeeded)
+                Password = Repeat = "";
+        };
+        _show(operation);
+    }
+
+    private static string Suggest(string path, bool isFolder)
+    {
+        // A drive root has neither a parent nor a name.
+        if (Path.GetDirectoryName(path) is not { } parent)
+            return Path.Combine(path, "archive.zip");
+
+        var name = isFolder ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path);
+        return Path.Combine(parent, (name.Length > 0 ? name : Path.GetFileName(path)) + ".zip");
+    }
+}
