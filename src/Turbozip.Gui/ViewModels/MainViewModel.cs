@@ -15,6 +15,9 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private OperationViewModel? _running;
 
+    // The archive being read, until its page is there or the user has moved on.
+    private object? _reading;
+
     public MainViewModel(Engine engine, IDialogs dialogs)
     {
         _engine = engine;
@@ -27,6 +30,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    /// <summary>What is being opened, when it takes long enough to be worth saying.</summary>
+    [ObservableProperty]
+    public partial string? Opening { get; private set; }
 
     public string Title => Page is ArchiveViewModel archive ? $"{archive.Name} - TurboZip" : "TurboZip";
 
@@ -88,7 +95,14 @@ public sealed partial class MainViewModel : ObservableObject
     private void Go(object page)
     {
         ErrorMessage = null;
+        StopReading();
         Page = page;
+    }
+
+    private void StopReading()
+    {
+        _reading = null;
+        Opening = null;
     }
 
     private void Compress(IReadOnlyList<string> paths)
@@ -106,18 +120,29 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task OpenAsync(string path)
     {
         ErrorMessage = null;
-        var origin = Page;
+        StopReading();
+        var turn = _reading = new object();
         try
         {
             ArchiveViewModel archive = null!;
-            archive = await ArchiveViewModel.OpenAsync(path, _engine, _dialogs, operation => Show(archive, operation));
+            var opened = ArchiveViewModel.OpenAsync(path, _engine, _dialogs, operation => Show(archive, operation));
 
-            // Reading takes a while: if the user has moved on, this one is no longer wanted.
-            if (Page == origin)
+            // Most archives open at once: saying so would only flicker.
+            await Task.WhenAny(opened, Task.Delay(200));
+            if (_reading == turn && !opened.IsCompleted)
+                Opening = $"Opening {Path.GetFileName(path)}";
+            archive = await opened;
+
+            // If the user has moved on, or opened another, this one is no longer wanted.
+            if (_reading == turn)
                 Go(archive);
         }
         catch (Exception e) when (e is TurbozipException or IOException or UnauthorizedAccessException)
         {
+            if (_reading != turn)
+                return;
+
+            StopReading();
             ErrorMessage = e.Message;
         }
     }

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Turbozip.Application.UseCases;
 using Turbozip.Domain;
 using Turbozip.Gui.Services;
+using Turbozip.Infrastructure.Volumes;
 
 namespace Turbozip.Gui.ViewModels;
 
@@ -220,9 +221,9 @@ public sealed partial class CompressViewModel : ObservableObject
         var volumeSize = VolumeSizes[VolumeIndex];
         var name = Path.GetFileName(output);
         var policy = OverwritePolicy.Fail;
-        if (File.Exists(volumeSize is null ? output : output + ".001"))
+        if (volumeSize is null ? File.Exists(output) : VolumeOutputFile.Exists(output))
         {
-            if (!await _dialogs.ConfirmAsync($"Replace {name}?"))
+            if (!await _dialogs.ConfirmAsync(volumeSize is null ? $"Replace {name}?" : $"Replace the volumes of {name}?"))
                 return;
             policy = OverwritePolicy.Overwrite;
         }

@@ -127,17 +127,19 @@ public sealed class CompressViewModelTests : IDisposable
         Assert.Single(_engine.List.Execute(output));
     }
 
-    [Fact]
-    public async Task ExistingVolume_AsksToo()
+    [Theory]
+    [InlineData("a.zip.001")]
+    [InlineData("a.zip.002")]
+    public async Task ExistingVolume_AsksToo(string volume)
     {
-        _dir.File("a.zip.001", "old"u8.ToArray());
+        _dir.File(volume, "old"u8.ToArray());
         var viewModel = New();
         viewModel.AddPaths([_dir.File("a.txt", [1])]);
         viewModel.VolumeIndex = 1;
 
         await viewModel.CompressCommand.ExecuteAsync(null);
 
-        Assert.Single(_dialogs.Questions);
+        Assert.Equal("Replace the volumes of a.zip?", Assert.Single(_dialogs.Questions));
         Assert.Null(_shown);
     }
 

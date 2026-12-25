@@ -328,6 +328,14 @@
       <Setter Property="RenderTransform" Value="rotate(90deg)" />
     </Style>
     <!-- Only where the system allows animation. -->
+    <Style Selector="ProgressBar.opening">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Background" Value="{DynamicResource EmptyBlockBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Window.motion ProgressBar.opening">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
     <Style Selector="Window.motion controls|Icon.chevron">
       <Setter Property="Transitions">
         <Transitions>

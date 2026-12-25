@@ -1,3 +1,4 @@
+using Turbozip.Application.Ports;
 using Turbozip.Application.UseCases;
 using Turbozip.Domain;
 using Turbozip.Gui.ViewModels;
@@ -184,6 +185,74 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.IsType<StartPage>(_main.Page);
         Assert.False(Directory.Exists(_dir.At("s")));
+    }
+
+    /// <summary>Archives take as long to open as the test wants.</summary>
+    private sealed class SlowReaders(IArchiveReaderFactory readers) : IArchiveReaderFactory
+    {
+        public ManualResetEventSlim Gate { get; } = new();
+
+        public IArchiveReader Open(string path, string? password)
+        {
+            Gate.Wait();
+            return readers.Open(path, password);
+        }
+    }
+
+    private static async Task UntilAsync(Func<bool> done)
+    {
+        for (var clock = System.Diagnostics.Stopwatch.StartNew(); !done(); await Task.Delay(5, TestContext.Current.CancellationToken))
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "Still not there after 10 s");
+    }
+
+    [Fact]
+    public async Task SlowOpen_SaysSo_UntilThePageIsThere()
+    {
+        await CompressAsync(_dir.File("a.txt", [1]), _dir.At("a.zip"));
+        var readers = new SlowReaders(_engine.Readers);
+        var main = new MainViewModel(_engine with { List = new ListArchive(readers) }, _dialogs);
+
+        var open = main.OpenPathsAsync([_dir.At("a.zip")]);
+        await UntilAsync(() => main.Opening is not null);
+        Assert.Equal("Opening a.zip", main.Opening);
+        readers.Gate.Set();
+        await open;
+
+        Assert.Null(main.Opening);
+        Assert.IsType<ArchiveViewModel>(main.Page);
+    }
+
+    [Fact]
+    public async Task SlowOpen_ThatFails_LeavesOnlyTheError()
+    {
+        var readers = new SlowReaders(_engine.Readers);
+        var main = new MainViewModel(_engine with { List = new ListArchive(readers) }, _dialogs);
+
+        var open = main.OpenPathsAsync([_dir.File("bad.zip", [1, 2, 3])]);
+        await UntilAsync(() => main.Opening is not null);
+        readers.Gate.Set();
+        await open;
+
+        Assert.Null(main.Opening);
+        Assert.False(string.IsNullOrEmpty(main.ErrorMessage));
+    }
+
+    [Fact]
+    public async Task SlowOpen_LeftBehind_SaysNothingMore()
+    {
+        var readers = new SlowReaders(_engine.Readers);
+        var main = new MainViewModel(_engine with { List = new ListArchive(readers) }, _dialogs);
+        _dialogs.Files = [_dir.File("a.txt", [1])];
+
+        var open = main.OpenPathsAsync([_dir.File("bad.zip", [1, 2, 3])]);
+        await UntilAsync(() => main.Opening is not null);
+        await main.AddFilesCommand.ExecuteAsync(null);
+        Assert.Null(main.Opening);
+        readers.Gate.Set();
+        await open;
+
+        Assert.IsType<CompressViewModel>(main.Page);
+        Assert.Null(main.ErrorMessage);
     }
 
     [Fact]
