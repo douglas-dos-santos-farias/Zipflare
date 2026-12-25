@@ -171,7 +171,7 @@ Dependências apontam para o domínio. Um projeto de testes por camada, mais tes
 ## 13. GitHub e release
 
 - Repositório público, licença MIT **(proposta)**.
-- Build e testes em Windows e Linux a cada push e pull request.
+- Build e testes em Windows e Linux a cada push na `main` e a cada pull request.
 - Tag `v*`: binários AOT de CLI e GUI, checksums, release no GitHub e publicação no NuGet (a chave da API é cadastrada por você).
 
 ## 14. Ordem de construção
