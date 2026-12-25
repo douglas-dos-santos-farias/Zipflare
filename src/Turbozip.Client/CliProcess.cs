@@ -83,7 +83,8 @@ internal static class CliProcess
                 {
                     message = Protocol.Parse(line);
                 }
-                catch (TurbozipException) when (killed)
+                // "killed" is only set once Kill returns, which may be after the reader sees what it cut.
+                catch (TurbozipException) when (killed || ct.IsCancellationRequested)
                 {
                     break; // A line cut in half.
                 }
@@ -148,6 +149,23 @@ internal static class CliProcess
                 process.WaitForExit();
                 cleanUp?.Invoke(runId);
             }
+
+            Close(process);
+        }
+    }
+
+    // Process.Dispose leaves the streams the caller has touched open until they are collected.
+    private static void Close(Process process)
+    {
+        process.StandardOutput.Dispose();
+        process.StandardError.Dispose();
+        try
+        {
+            process.StandardInput.Dispose();
+        }
+        catch (IOException)
+        {
+            // The other end is gone, and there was something left to flush.
         }
     }
 

@@ -132,6 +132,47 @@ public sealed class ClientTests : IDisposable
         Assert.Equal(TurbozipErrorCode.Failure, error.Code);
     }
 
+    // Process.Dispose leaves the pipes the caller has touched to the garbage collector.
+    [Fact]
+    public async Task Runs_DoNotAccumulateHandles()
+    {
+        await _client.CompressAsync([Tree()], _temp.At("x.zip"));
+        await _client.TestAsync(_temp.At("x.zip"));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        var before = Handles();
+
+        for (var i = 0; i < 40; i++)
+            await _client.TestAsync(_temp.At("x.zip"));
+
+        Assert.InRange(Handles() - before, int.MinValue, 60);
+
+        static int Handles()
+        {
+            using var current = System.Diagnostics.Process.GetCurrentProcess();
+            return OperatingSystem.IsWindows() ? current.HandleCount : Directory.GetFileSystemEntries("/proc/self/fd").Length;
+        }
+    }
+
+    [Theory]
+    [InlineData(-2000.0)]
+    [InlineData(double.MaxValue)]
+    public void CancelTimeout_OutOfRange_IsRefusedWhereItIsSet(double milliseconds)
+    {
+        var timeout = milliseconds == double.MaxValue ? TimeSpan.MaxValue : TimeSpan.FromMilliseconds(milliseconds);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TurbozipClientOptions { CancelTimeout = timeout });
+    }
+
+    [Fact]
+    public void CancelTimeout_AcceptsZeroAndInfinite()
+    {
+        Assert.Equal(TimeSpan.Zero, new TurbozipClientOptions { CancelTimeout = TimeSpan.Zero }.CancelTimeout);
+        Assert.Equal(
+            Timeout.InfiniteTimeSpan,
+            new TurbozipClientOptions { CancelTimeout = Timeout.InfiniteTimeSpan }.CancelTimeout);
+    }
+
     private sealed class CountingContext : SynchronizationContext
     {
         public int Posts;

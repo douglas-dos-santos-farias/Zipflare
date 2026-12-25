@@ -32,11 +32,12 @@ internal static class Temporaries
                 if (!recursive)
                     continue;
 
-                foreach (var child in Directory.GetDirectories(current))
+                // Listed with their attributes: asking again could fail on one and lose the others.
+                foreach (var child in new DirectoryInfo(current).GetDirectories())
                 {
                     // A link may lead anywhere.
-                    if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) == 0)
-                        folders.Push(child);
+                    if ((child.Attributes & FileAttributes.ReparsePoint) == 0)
+                        folders.Push(child.FullName);
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
