@@ -4,15 +4,15 @@
         xmlns:views="using:Turbozip.Gui.Views"
         x:Class="Turbozip.Gui.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="{Binding Title}"
-        Width="880" Height="600" MinWidth="720" MinHeight="520"
+        Title="{Binding Title}" Icon="/Assets/turbozip.ico"
+        Width="1000" Height="660" MinWidth="880" MinHeight="600"
         Background="{DynamicResource GroundBrush}" Foreground="{DynamicResource InkBrush}"
         DragDrop.AllowDrop="True">
   <DockPanel>
     <TextBlock DockPanel.Dock="Bottom" Classes="error" Margin="24,0,24,12" Text="{Binding ErrorMessage}"
                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <ContentControl Content="{Binding Page}">
-      <ContentControl.DataTemplates>
+    <TransitioningContentControl Name="Pages" Content="{Binding Page}">
+      <TransitioningContentControl.DataTemplates>
         <DataTemplate x:DataType="vm:StartPage">
           <views:StartView />
         </DataTemplate>
@@ -25,7 +25,7 @@
         <DataTemplate x:DataType="vm:OperationViewModel">
           <views:OperationView />
         </DataTemplate>
-      </ContentControl.DataTemplates>
-    </ContentControl>
+      </TransitioningContentControl.DataTemplates>
+    </TransitioningContentControl>
   </DockPanel>
 </Window>

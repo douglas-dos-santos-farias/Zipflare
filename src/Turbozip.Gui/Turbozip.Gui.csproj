@@ -12,10 +12,15 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>turbozip-gui</AssemblyName>
     <RootNamespace>Turbozip.Gui</RootNamespace>
+    <ApplicationIcon>Assets\turbozip.ico</ApplicationIcon>
     <PublishAot>true</PublishAot>
   </PropertyGroup>
 

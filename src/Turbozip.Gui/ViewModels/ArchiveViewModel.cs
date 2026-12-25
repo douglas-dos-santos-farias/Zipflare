@@ -18,6 +18,13 @@ public sealed record EntryRow(ArchiveEntry Entry)
 
     public string Modified => Entry.Modified.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
+    public bool IsFolder => Entry.IsDirectory;
+
+    /// <summary>What was left of the original size, 0 to 1.</summary>
+    public double PackedFraction => Entry.Size > 0 ? Math.Clamp((double)Entry.CompressedSize / Entry.Size, 0, 1) : 0;
+
+    public bool HasContent => Entry.Size > 0;
+
     public bool IsEncrypted => Entry.Encryption != EntryEncryption.None;
 }
 

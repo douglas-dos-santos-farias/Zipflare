@@ -172,7 +172,7 @@ public sealed class CompressViewModelTests : IDisposable
     {
         var viewModel = WithFolder();
 
-        Assert.Equal([(_dir.At("p"), 0, "folder"), ("sub", 1, "folder"), ("b.txt", 1, "2 B")], Shown(viewModel));
+        Assert.Equal([("p", 0, "folder"), ("sub", 1, "folder"), ("b.txt", 1, "2 B")], Shown(viewModel));
         Assert.Single(viewModel.Inputs); // what gets compressed is still the folder
     }
 
@@ -198,7 +198,7 @@ public sealed class CompressViewModelTests : IDisposable
         viewModel.AddPaths([_dir.File("z.txt", [1])]);
 
         viewModel.RemoveCommand.Execute(viewModel.Inputs[0]);
-        Assert.Equal([_dir.At("z.txt")], viewModel.Rows.Select(r => r.Name));
+        Assert.Equal(["z.txt"], viewModel.Rows.Select(r => r.Name));
 
         viewModel.ClearCommand.Execute(null);
         Assert.Empty(viewModel.Rows);
@@ -214,5 +214,66 @@ public sealed class CompressViewModelTests : IDisposable
 
         Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
         Assert.False(viewModel.Rows[1].IsExpanded);
+    }
+
+    [Fact]
+    public void Inputs_SayWhereTheyAre_ContentDoesNot()
+    {
+        var viewModel = WithFolder();
+
+        Assert.Equal(Path.GetDirectoryName(_dir.At("p")), viewModel.Rows[0].Location);
+        Assert.Null(viewModel.Rows[1].Location);
+    }
+
+    // The second box is hidden without a password: what it holds could not be seen, nor corrected.
+    [Fact]
+    public void ClearingThePassword_ClearsItsRepetition()
+    {
+        var viewModel = New();
+        viewModel.Password = viewModel.Repeat = "secret";
+
+        viewModel.Password = "";
+
+        Assert.Equal("", viewModel.Repeat);
+    }
+
+    [Theory]
+    [InlineData(0, "Store only")]
+    [InlineData(1, "Fast")]
+    [InlineData(6, "Balanced")]
+    [InlineData(8, "Small")]
+    [InlineData(9, "Smallest")]
+    public void Level_HasAName(int level, string name)
+    {
+        var viewModel = New();
+
+        viewModel.Level = level;
+
+        Assert.Equal($"{level}, {name}", viewModel.LevelText);
+    }
+
+    // Not wherever the app happened to be started from.
+    [Fact]
+    public async Task ANameAlone_GoesNextToTheFirstInput()
+    {
+        var viewModel = New();
+        viewModel.AddPaths([_dir.File("a.txt", [1])]);
+        viewModel.Output = "b.zip";
+
+        await viewModel.CompressCommand.ExecuteAsync(null);
+        await _shown!.RunAsync();
+
+        Assert.True(File.Exists(_dir.At("b.zip")));
+    }
+
+    [Fact]
+    public void WithoutAName_ThereIsNothingToCompressTo()
+    {
+        var viewModel = New();
+        viewModel.AddPaths([_dir.File("a.txt", [1])]);
+
+        viewModel.Output = " ";
+
+        Assert.False(viewModel.CompressCommand.CanExecute(null));
     }
 }

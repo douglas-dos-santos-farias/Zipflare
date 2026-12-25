@@ -12,6 +12,7 @@ public class WindowTests
         window.Show();
 
         Assert.Equal("TurboZip", window.Title);
-        Assert.Equal((880d, 600d), (window.Width, window.Height));
+        Assert.Equal((1000d, 660d), (window.Width, window.Height));
+        Assert.Equal((880d, 600d), (window.MinWidth, window.MinHeight));
     }
 }

@@ -4,97 +4,124 @@
              xmlns:controls="using:Turbozip.Gui.Controls"
              x:Class="Turbozip.Gui.Views.CompressView"
              x:DataType="vm:CompressViewModel">
-  <Grid ColumnDefinitions="*,340">
-    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
-      <DockPanel>
-        <WrapPanel DockPanel.Dock="Bottom" Margin="16" ItemSpacing="10" LineSpacing="10">
-          <Button Content="Back" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).BackCommand}" />
-          <Button Content="Add files" Command="{Binding AddFilesCommand}" />
-          <Button Content="Add folder" Command="{Binding AddFoldersCommand}" />
-          <Button Content="Clear list" Command="{Binding ClearCommand}" />
-        </WrapPanel>
-        <ListBox ItemsSource="{Binding Rows}" Background="Transparent" AutomationProperties.Name="Inputs">
-          <ListBox.Styles>
-            <Style Selector="ListBoxItem">
-              <Setter Property="Padding" Value="8,2" />
-              <Setter Property="MinHeight" Value="36" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:InputRow">
-              <Grid ColumnDefinitions="Auto,32,*,Auto,40" ColumnSpacing="8" MinHeight="32">
-                <Border Width="{Binding Indent}" />
-                <Panel Grid.Column="1">
-                  <Button Padding="0" MinHeight="28" Width="32" Background="Transparent" IsVisible="{Binding IsFolder}"
-                          Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}">
-                    <Panel>
-                      <TextBlock Text="▸" FontSize="18" IsVisible="{Binding !IsExpanded}" AutomationProperties.Name="Expand folder" />
-                      <TextBlock Text="▾" FontSize="18" IsVisible="{Binding IsExpanded}" AutomationProperties.Name="Collapse folder" />
-                    </Panel>
-                  </Button>
-                </Panel>
-                <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="PrefixCharacterEllipsis"
-                           VerticalAlignment="Center" ToolTip.Tip="{Binding Path}" />
-                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" />
-                <Button Grid.Column="4" Content="×" Padding="0" Width="32" FontSize="18" Background="Transparent" IsVisible="{Binding IsInput}"
-                        AutomationProperties.Name="Remove" ToolTip.Tip="Remove"
-                        Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
-    </Border>
-
-    <DockPanel Grid.Column="1" Margin="20">
-      <StackPanel DockPanel.Dock="Bottom" Spacing="8">
-        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
-                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Button Classes="accent" Content="Compress" IsDefault="True" HorizontalAlignment="Stretch"
-                Command="{Binding CompressCommand}" />
+  <DockPanel Margin="20,14,20,20">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,14">
+      <Button Classes="square" AutomationProperties.Name="Back" ToolTip.Tip="Back" VerticalAlignment="Center"
+              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).BackCommand}">
+        <controls:Icon Data="{StaticResource BackIcon}" Width="20" Height="20" />
+      </Button>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Classes="heading" Text="New archive" />
+        <TextBlock Classes="muted" FontSize="13" Text="{Binding Summary}" />
       </StackPanel>
-      <ScrollViewer>
-        <StackPanel Spacing="14">
-          <StackPanel Spacing="6">
-            <Label Target="Output" Content="Save as" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Name="Output" Text="{Binding Output}" />
-              <Button Grid.Column="1" Content="Browse" Command="{Binding BrowseOutputCommand}" />
-            </Grid>
-          </StackPanel>
-          <StackPanel>
-            <Label Target="Level" Content="{Binding Level, StringFormat='Compression level: {0}'}" />
-            <Slider Name="Level" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Level}" />
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="muted" Text="Store" FontSize="12" />
-              <TextBlock Grid.Column="1" Classes="muted" Text="Smallest" FontSize="12" />
-            </Grid>
-          </StackPanel>
-          <StackPanel Spacing="8">
-            <Label Target="Password" Content="Password (optional)" />
-            <TextBox Name="Password" PasswordChar="●" PlaceholderText="No password" Text="{Binding Password}" />
-            <TextBox PasswordChar="●" PlaceholderText="Repeat the password" Text="{Binding Repeat}"
-                     AutomationProperties.Name="Repeat the password" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="File names stay visible without the password." />
-          </StackPanel>
-          <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
-            <StackPanel Spacing="6">
-              <Label Target="Volumes" Content="Split into volumes" />
-              <ComboBox Name="Volumes" HorizontalAlignment="Stretch" SelectedIndex="{Binding VolumeIndex}">
-                <ComboBoxItem Content="Don't split" />
-                <ComboBoxItem Content="100 MiB" />
-                <ComboBoxItem Content="700 MiB" />
-                <ComboBoxItem Content="4 GiB" />
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="6">
-              <Label Target="Threads" Content="Threads" />
-              <ComboBox Name="Threads" HorizontalAlignment="Stretch"
-                        ItemsSource="{x:Static vm:ThreadChoices.Items}" SelectedIndex="{Binding ThreadsIndex}" />
-            </StackPanel>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,16,0,0">
+      <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="7">
+        <Label Target="Output" Content="Save as" />
+        <TextBox Grid.Row="1" Name="Output" Text="{Binding Output}" TextWrapping="Wrap" />
+        <Button Grid.Row="1" Grid.Column="1" Content="Browse" VerticalAlignment="Top" Command="{Binding BrowseOutputCommand}" />
+      </Grid>
+      <Grid ColumnDefinitions="176,*,128,104,Auto" ColumnSpacing="12" RowDefinitions="Auto,36" RowSpacing="7">
+        <Grid ColumnDefinitions="*,Auto">
+          <Label Target="Level" Content="Level" />
+          <TextBlock Grid.Column="1" Classes="figure" FontSize="13" FontWeight="SemiBold" Text="{Binding LevelText}"
+                     Foreground="{DynamicResource AccentBrush}" />
+        </Grid>
+        <Slider Grid.Row="1" Name="Level" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True"
+                VerticalAlignment="Center" Margin="0,-8" Value="{Binding Level}" />
+
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <Label Target="Password" Content="Password" />
+          <TextBlock Grid.Column="1" Classes="muted small" Text="File names stay visible" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" IsVisible="{Binding !!Password.Length}" />
+        </Grid>
+        <UniformGrid Grid.Row="1" Grid.Column="1" Rows="1" ColumnSpacing="8">
+          <TextBox Name="Password" PasswordChar="●" PlaceholderText="None" Text="{Binding Password}" />
+          <TextBox PasswordChar="●" PlaceholderText="Repeat it" Text="{Binding Repeat}" IsVisible="{Binding !!Password.Length}"
+                   AutomationProperties.Name="Repeat the password" />
+        </UniformGrid>
+
+        <Label Grid.Column="2" Target="Volumes" Content="Split into volumes" />
+        <ComboBox Grid.Row="1" Grid.Column="2" Name="Volumes" SelectedIndex="{Binding VolumeIndex}">
+          <ComboBoxItem Content="Don't split" />
+          <ComboBoxItem Content="100 MiB" />
+          <ComboBoxItem Content="700 MiB" />
+          <ComboBoxItem Content="4 GiB" />
+        </ComboBox>
+
+        <Label Grid.Column="3" Target="Threads" Content="Threads" />
+        <ComboBox Grid.Row="1" Grid.Column="3" Name="Threads"
+                  ItemsSource="{x:Static vm:ThreadChoices.Items}" SelectedIndex="{Binding ThreadsIndex}" />
+
+        <Button Grid.Row="1" Grid.Column="4" Classes="accent" Content="Compress" IsDefault="True" Padding="22,6"
+                Command="{Binding CompressCommand}" />
+      </Grid>
+    </StackPanel>
+
+      <Border Classes="panel drop">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" Margin="8">
+            <Button Classes="ghost" Command="{Binding AddFilesCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource FileIcon}" />
+                <TextBlock Text="Add files" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding AddFoldersCommand}" Grid.Column="1">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource FolderIcon}" />
+                <TextBlock Text="Add folder" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="3" Classes="ghost" Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding !!Inputs.Count}" />
           </Grid>
-        </StackPanel>
-      </ScrollViewer>
-    </DockPanel>
-  </Grid>
+          <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource LineBrush}" />
+          <Panel>
+            <StackPanel VerticalAlignment="Center" Margin="24" Spacing="6" IsVisible="{Binding !Inputs.Count}">
+              <TextBlock Text="Nothing to compress yet" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
+              <TextBlock Classes="muted" Text="Drop files or folders here, or add them above." TextAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Rows}" Padding="0,6" AutomationProperties.Name="Inputs" IsVisible="{Binding !!Inputs.Count}">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="4,4" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:InputRow">
+                  <Grid ColumnDefinitions="Auto,28,Auto,*,Auto,28" ColumnSpacing="6">
+                    <Border Width="{Binding Indent}" />
+                    <Button Grid.Column="1" Classes="square compact" IsVisible="{Binding IsFolder}"
+                            AutomationProperties.Name="Show or hide the content"
+                            Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}">
+                      <controls:Icon Classes="chevron" Classes.open="{Binding IsExpanded}" Data="{StaticResource ChevronIcon}" Width="16" Height="16" />
+                    </Button>
+                    <Border Grid.Column="2" Classes="tile" Classes.folder="{Binding IsFolder}">
+                      <Panel>
+                        <controls:Icon Data="{StaticResource FolderIcon}" IsVisible="{Binding IsFolder}" />
+                        <controls:Icon Data="{StaticResource FileIcon}" IsVisible="{Binding !IsFolder}" />
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="4,0" ToolTip.Tip="{Binding Path}">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted small" Text="{Binding Location}" TextTrimming="PrefixCharacterEllipsis"
+                                 IsVisible="{Binding Location, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="4" Classes="muted figure" FontSize="13" Text="{Binding SizeText}" VerticalAlignment="Center" />
+                    <Button Grid.Column="5" Classes="square compact" IsVisible="{Binding IsInput}"
+                            AutomationProperties.Name="Remove" ToolTip.Tip="Remove"
+                            Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                      <controls:Icon Data="{StaticResource CloseIcon}" Width="16" Height="16" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </Border>
+  </DockPanel>
 </UserControl>

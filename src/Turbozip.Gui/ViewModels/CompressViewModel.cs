@@ -8,12 +8,15 @@ using Turbozip.Gui.Services;
 namespace Turbozip.Gui.ViewModels;
 
 /// <summary>A line of the inputs list: an input itself (depth 0) or something inside an input folder.</summary>
-public sealed partial class InputRow(string path, string name, string sizeText, int depth, bool isFolder) : ObservableObject
+public sealed partial class InputRow(string path, string sizeText, int depth, bool isFolder) : ObservableObject
 {
     public string Path { get; } = path;
 
-    /// <summary>The whole path for an input, only the name for what is inside one.</summary>
-    public string Name { get; } = name;
+    // A drive root has no name.
+    public string Name { get; } = System.IO.Path.GetFileName(path) is { Length: > 0 } name ? name : path;
+
+    /// <summary>The folder an input is in; what is inside an input is already shown under it.</summary>
+    public string? Location { get; } = depth == 0 ? System.IO.Path.GetDirectoryName(path) : null;
 
     public string SizeText { get; } = sizeText;
 
@@ -41,7 +44,11 @@ public sealed partial class CompressViewModel : ObservableObject
         _engine = engine;
         _dialogs = dialogs;
         _show = show;
-        Inputs.CollectionChanged += (_, _) => CompressCommand.NotifyCanExecuteChanged();
+        Inputs.CollectionChanged += (_, _) =>
+        {
+            CompressCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(Summary));
+        };
     }
 
     public static IReadOnlyList<long?> VolumeSizes { get; } = [null, 100L << 20, 700L << 20, 4L << 30];
@@ -52,12 +59,29 @@ public sealed partial class CompressViewModel : ObservableObject
     /// <summary>What the list shows: the inputs, each followed by the open part of its content.</summary>
     public ObservableCollection<InputRow> Rows { get; } = [];
 
+    public string Summary => Inputs.Count switch
+    {
+        0 => "Nothing added yet",
+        1 => "1 item to compress",
+        var count => $"{count} items to compress",
+    };
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CompressCommand))]
     public partial string Output { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LevelText))]
     public partial int Level { get; set; } = 6;
+
+    public string LevelText => $"{Level}, " + Level switch
+    {
+        0 => "Store only",
+        <= 3 => "Fast",
+        <= 6 => "Balanced",
+        <= 8 => "Small",
+        _ => "Smallest",
+    };
 
     [ObservableProperty]
     public partial string Password { get; set; } = "";
@@ -74,6 +98,13 @@ public sealed partial class CompressViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
+    partial void OnPasswordChanged(string value)
+    {
+        // Its box is hidden without a password.
+        if (value.Length == 0)
+            Repeat = "";
+    }
+
     public void AddPaths(IEnumerable<string> paths)
     {
         var comparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
@@ -86,7 +117,7 @@ public sealed partial class CompressViewModel : ObservableObject
 
             if (Inputs.Count == 0 && Output.Length == 0)
                 Output = _suggested = Suggest(path, isFolder);
-            var input = new InputRow(path, path, isFolder ? "folder" : Format.Size(file.Length), 0, isFolder);
+            var input = new InputRow(path, isFolder ? "folder" : Format.Size(file.Length), 0, isFolder);
             Inputs.Add(input);
             Rows.Add(input);
             if (isFolder)
@@ -166,7 +197,6 @@ public sealed partial class CompressViewModel : ObservableObject
             .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Select(i => new InputRow(
                 i.FullName,
-                i.Name,
                 // The engine leaves links out: say so rather than offer to open them.
                 i.LinkTarget is not null ? "link, skipped" : i is FileInfo file ? Format.Size(file.Length) : "folder",
                 folder.Depth + 1,
@@ -185,7 +215,8 @@ public sealed partial class CompressViewModel : ObservableObject
             return;
         }
 
-        var output = Output.Trim();
+        // A name alone goes next to the first input, not wherever the app was started from.
+        var output = Path.GetFullPath(Output.Trim(), Path.GetDirectoryName(Inputs[0].Path) ?? Inputs[0].Path);
         var volumeSize = VolumeSizes[VolumeIndex];
         var name = Path.GetFileName(output);
         var policy = OverwritePolicy.Fail;

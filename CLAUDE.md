@@ -3,7 +3,9 @@
 Applies to `src/Turbozip.Gui`, an Avalonia desktop app for Windows and Linux (MVVM, compiled bindings, Native AOT). There is no web or mobile version. When changing the interface, act as a senior product designer and desktop engineer.
 
 ### Design system
-- Reuse what `App.axaml` defines: the theme brushes (via `DynamicResource`) and the shared styles (`muted`, `error`, `heading`, `accent`). No hard-coded colors in views.
+- Reuse what `App.axaml` defines: the theme brushes (via `DynamicResource`) and the shared styles (`panel`, `tile`, `muted`, `error`, `heading`, `figure`, `accent`, `ghost`, `square`). No hard-coded colors in views.
+- The block grid (`BlockGrid`) is the one bold element: blocks that fill and warm from teal to yellow. Keep everything around it quiet.
+- Icons are line drawings on a 24 by 24 grid, shown with `controls:Icon`. No text characters or emoji as icons.
 - Every color exists in both the light and the dark theme. The theme follows the system.
 - Controls come from Avalonia's Fluent theme. Do not add a UI library for what a style can do.
 - Interface text is in English, sentence case, and names what the user does ("Extract all").
@@ -16,7 +18,7 @@ Applies to `src/Turbozip.Gui`, an Avalonia desktop app for Windows and Linux (MV
 - Never lose user data silently: overwriting is an explicit choice.
 
 ### Window sizes
-- The main window starts at 880×600 and has a minimum of 720×520. Nothing may be clipped or overlap at the minimum size.
+- The main window starts at 1000×660 and has a minimum of 880×600. Nothing may be clipped or overlap at the minimum size.
 - Long paths are trimmed, with the full path in a tooltip. Large lists stay virtualized.
 
 ### Accessibility
@@ -26,7 +28,8 @@ Applies to `src/Turbozip.Gui`, an Avalonia desktop app for Windows and Linux (MV
 - Never rely on color alone to communicate status.
 
 ### Motion
-- Only when it shows what changed. No decorative animation.
+- Only when it answers something real: progress, the pointer over the start screen, files dragged over, a folder opened, a page changed, an operation finished. No idle loops.
+- Short (under 200 ms) except for the block grid. Everything stops when `Motion.IsEnabled` is false.
 
 ### Quality assurance
 - Test view models with xunit and views with `Avalonia.Headless.XUnit`, in `tests/Turbozip.Gui.Tests`.

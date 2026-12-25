@@ -4,54 +4,75 @@
              xmlns:controls="using:Turbozip.Gui.Controls"
              x:Class="Turbozip.Gui.Views.OperationView"
              x:DataType="vm:OperationViewModel">
-  <DockPanel Margin="40,32">
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,24">
-      <TextBlock Classes="heading" Text="{Binding Title}" VerticalAlignment="Bottom" />
-      <TextBlock Grid.Column="1" Text="{Binding Percent}" FontSize="56" FontWeight="Bold"
-                 Foreground="{DynamicResource AccentBrush}" />
-    </Grid>
-    <controls:BlockGrid DockPanel.Dock="Top" Fraction="{Binding Fraction}" Margin="0,0,0,24" />
+  <Border Classes="panel" Margin="20">
+    <DockPanel Margin="36,28,36,28">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,18">
+        <Panel Margin="0,0,14,0" IsVisible="{Binding !IsRunning}" VerticalAlignment="Center">
+          <Border Classes="badge done" IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Succeeded}}">
+            <controls:Icon Data="{StaticResource CheckIcon}" Width="22" Height="22" />
+          </Border>
+          <Border Classes="badge failed" IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Failed}}">
+            <controls:Icon Data="{StaticResource AlertIcon}" Width="22" Height="22" />
+          </Border>
+          <Border Classes="badge" IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Cancelled}}">
+            <controls:Icon Data="{StaticResource CloseIcon}" Width="22" Height="22" />
+          </Border>
+        </Panel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+          <TextBlock Classes="heading" FontSize="24" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+          <TextBlock Classes="muted" Text="{Binding CurrentEntry}" TextTrimming="PrefixCharacterEllipsis" IsVisible="{Binding IsRunning}" />
+          <TextBlock Classes="muted figure" Text="{Binding Summary}" TextWrapping="Wrap"
+                     IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Classes="figure" Text="{Binding Percent}" FontSize="60" FontWeight="Bold" LetterSpacing="-2.5"
+                   LineHeight="64" Margin="16,0,0,0" />
+      </Grid>
 
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,16,0,0">
-      <TextBlock Classes="muted" Text="{Binding CurrentEntry}" TextTrimming="PrefixCharacterEllipsis"
-                 VerticalAlignment="Center" IsVisible="{Binding IsRunning}" />
-      <Button Grid.Column="1" Content="Cancel" IsCancel="True" IsVisible="{Binding IsRunning}" Command="{Binding CancelCommand}" />
-      <Button Grid.Column="1" Classes="accent" Content="Close" IsDefault="True" IsVisible="{Binding !IsRunning}"
-              Command="{Binding CloseCommand}" />
-    </Grid>
-
-    <ScrollViewer>
-      <StackPanel Spacing="16">
-        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16" IsVisible="{Binding IsRunning}">
-          <StackPanel Grid.Column="0" Spacing="4">
-            <TextBlock Classes="muted" Text="Processed" />
-            <TextBlock Text="{Binding Processed}" FontSize="22" FontWeight="SemiBold" />
+      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,22,0,0">
+        <Grid ColumnDefinitions="3*,2*,2*" ColumnSpacing="16" IsVisible="{Binding IsRunning}">
+          <StackPanel Grid.Column="0" Spacing="2">
+            <TextBlock Classes="muted" FontSize="13" Text="Processed" />
+            <TextBlock Classes="figure" Text="{Binding Processed}" FontSize="19" FontWeight="SemiBold" LetterSpacing="-0.3" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="4">
-            <TextBlock Classes="muted" Text="Speed" />
-            <TextBlock Text="{Binding Speed}" FontSize="22" FontWeight="SemiBold" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="muted" FontSize="13" Text="Average speed" />
+            <TextBlock Classes="figure" Text="{Binding Speed}" FontSize="19" FontWeight="SemiBold" LetterSpacing="-0.3" />
           </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="4">
-            <TextBlock Classes="muted" Text="Time left" />
-            <TextBlock Text="{Binding TimeLeft}" FontSize="22" FontWeight="SemiBold" />
+          <StackPanel Grid.Column="2" Spacing="2">
+            <TextBlock Classes="muted" FontSize="13" Text="Time left" />
+            <TextBlock Classes="figure" Text="{Binding TimeLeft}" FontSize="19" FontWeight="SemiBold" LetterSpacing="-0.3" />
           </StackPanel>
         </Grid>
-        <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap"
-                   IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
-                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <StackPanel Spacing="6" IsVisible="{Binding !!Warnings.Count}">
-          <TextBlock Text="{Binding Warnings.Count, StringFormat='Warnings: {0}'}" FontWeight="SemiBold"
-                     Foreground="{DynamicResource WarningBrush}" />
-          <ListBox ItemsSource="{Binding Warnings}" MaxHeight="120" Background="Transparent">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <TextBlock Text="{Binding}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </StackPanel>
+        <Button Grid.Column="1" Content="Cancel" IsCancel="True" IsVisible="{Binding IsRunning}" MinHeight="40" VerticalAlignment="Bottom"
+                Command="{Binding CancelCommand}" />
+        <Button Grid.Column="1" Classes="accent" Content="Close" IsDefault="True" IsVisible="{Binding !IsRunning}" MinHeight="40"
+                VerticalAlignment="Bottom" Command="{Binding CloseCommand}" />
+      </Grid>
+
+      <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,16,0,0" IsVisible="{Binding !!Warnings.Count}">
+        <TextBlock Text="{Binding Warnings.Count, StringFormat='Warnings: {0}'}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource WarningBrush}" />
+        <ListBox ItemsSource="{Binding Warnings}" MaxHeight="104" AutomationProperties.Name="Warnings">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Margin" Value="0" />
+              <Setter Property="Padding" Value="0,3" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+      <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="120" Margin="0,16,0,0"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" />
+      </ScrollViewer>
+
+      <controls:BlockGrid Fraction="{Binding Fraction}" IsDone="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Succeeded}}"
+                          Classes.failed="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Failed}}" Classes.cancelled="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:OperationState.Cancelled}}" />
+    </DockPanel>
+  </Border>
 </UserControl>

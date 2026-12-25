@@ -1,3 +1,4 @@
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -13,8 +14,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainViewModel(Engine.Create(), new WindowDialogs(this));
+        Classes.Set("motion", Motion.IsEnabled);
+        Pages.PageTransition = Motion.IsEnabled ? new CrossFade(TimeSpan.FromMilliseconds(180)) : null;
         AddHandler(DragDrop.DragOverEvent, (_, e) =>
-            e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None);
+        {
+            // What is dropped during an operation is ignored: do not invite it.
+            var accepts = e.DataTransfer.Contains(DataFormat.File) && !ViewModel.IsBusy;
+            e.DragEffects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
+            Classes.Set("dropping", accepts);
+        });
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => Classes.Set("dropping", false));
         AddHandler(DragDrop.DropEvent, OnDrop);
 
         // Commands and event handlers end up here when they throw: show it instead of ending the process.
@@ -44,6 +53,7 @@ public partial class MainWindow : Window
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
+        Classes.Set("dropping", false);
         var paths = (e.DataTransfer.TryGetFiles() ?? []).Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
         await ViewModel.OpenPathsAsync(paths);
     }
