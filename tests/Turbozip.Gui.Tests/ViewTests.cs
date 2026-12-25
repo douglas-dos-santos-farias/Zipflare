@@ -110,4 +110,24 @@ public sealed class ViewTests : IDisposable
         Assert.Equal("boom", window.ViewModel.ErrorMessage);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task InputListButtons_ShowTheirWholeSymbol()
+    {
+        var window = Show();
+        Directory.CreateDirectory(_dir.At("folder"));
+        await window.ViewModel.OpenPathsAsync([_dir.At("folder")]);
+        Dispatcher.UIThread.RunJobs();
+
+        var symbols = window.GetVisualDescendants().OfType<ListBox>().Single()
+            .GetVisualDescendants().OfType<Button>()
+            .SelectMany(b => b.GetVisualDescendants().OfType<TextBlock>())
+            .Where(t => t.IsEffectivelyVisible)
+            .ToList();
+
+        Assert.Equal(2, symbols.Count); // expand and remove
+        Assert.All(symbols, t => Assert.True(
+            t.Bounds.Width >= t.TextLayout.Width, $"'{t.Text}' has {t.Bounds.Width} of {t.TextLayout.Width}"));
+        window.Close();
+    }
 }

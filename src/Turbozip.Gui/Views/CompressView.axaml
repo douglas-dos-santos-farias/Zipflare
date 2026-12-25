@@ -36,7 +36,7 @@
                 <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="PrefixCharacterEllipsis"
                            VerticalAlignment="Center" ToolTip.Tip="{Binding Path}" />
                 <TextBlock Grid.Column="3" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" />
-                <Button Grid.Column="4" Content="×" Background="Transparent" IsVisible="{Binding IsInput}"
+                <Button Grid.Column="4" Content="×" Padding="0" Width="32" FontSize="18" Background="Transparent" IsVisible="{Binding IsInput}"
                         AutomationProperties.Name="Remove" ToolTip.Tip="Remove"
                         Command="{Binding $parent[ListBox].((vm:CompressViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
               </Grid>
