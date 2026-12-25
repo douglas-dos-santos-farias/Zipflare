@@ -13,7 +13,8 @@ public sealed partial class LocalFileSystem : IFileSystem
         OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
     public IReadOnlyList<SourceFile> Scan(
-        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false)
+        IReadOnlyList<string> inputs, string excludedPath, Action<string> warn, bool splitOutput = false,
+        CancellationToken ct = default)
     {
         var excluded = Path.GetFullPath(excludedPath);
         var found = new List<SourceFile>();
@@ -37,6 +38,8 @@ public sealed partial class LocalFileSystem : IFileSystem
 
         void Add(FileSystemInfo info, string name)
         {
+            ct.ThrowIfCancellationRequested();
+
             // LinkTarget is set for symbolic links and junctions only: cloud placeholders and the like are read normally.
             if (info.LinkTarget is not null)
             {

@@ -335,4 +335,13 @@ public sealed class LocalFileSystemTests : IDisposable
 
         Assert.Equal("abc", reader.ReadToEnd());
     }
+
+    [Fact]
+    public void Scan_StopsWhenCancelled()
+    {
+        Write("dir/a.txt");
+
+        Assert.Throws<OperationCanceledException>(
+            () => _fs.Scan([At("dir")], At("out.zip"), _warnings.Add, ct: new CancellationToken(canceled: true)));
+    }
 }

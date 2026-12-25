@@ -145,4 +145,61 @@ public sealed class MainViewModelTests : IDisposable
         await _main.OpenArchiveCommand.ExecuteAsync(null);
         Assert.IsType<ArchiveViewModel>(_main.Page);
     }
+
+    private async Task<ArchiveViewModel> OpenEncryptedAsync()
+    {
+        await _engine.Compress.ExecuteAsync(
+            new CompressRequest([_dir.File("a.txt", [1])], _dir.At("s.zip"), new CompressionSettings(), "secret"),
+            null, null, TestContext.Current.CancellationToken);
+        await _main.OpenPathsAsync([_dir.At("s.zip")]);
+        return Assert.IsType<ArchiveViewModel>(_main.Page);
+    }
+
+    [Fact]
+    public async Task PendingExtraction_DisablesTheOtherButton()
+    {
+        var archive = await OpenEncryptedAsync();
+        archive.Selected.Add(archive.Entries[0]);
+        _dialogs.Prompt = new();
+
+        var extraction = archive.ExtractAllCommand.ExecuteAsync(null);
+
+        Assert.False(archive.ExtractSelectedCommand.CanExecute(null));
+        Assert.False(archive.ExtractAllCommand.CanExecute(null));
+        _dialogs.Prompt.SetResult(null);
+        await extraction;
+        Assert.True(archive.ExtractSelectedCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Back_WhileThePasswordIsChecked_ExtractsNothing()
+    {
+        var archive = await OpenEncryptedAsync();
+        _dialogs.Prompt = new();
+        var extraction = archive.ExtractAllCommand.ExecuteAsync(null);
+
+        _main.BackCommand.Execute(null);
+        _dialogs.Prompt.SetResult("secret");
+        await extraction;
+
+        Assert.IsType<StartPage>(_main.Page);
+        Assert.False(Directory.Exists(_dir.At("s")));
+    }
+
+    [Fact]
+    public async Task SlowOpen_DoesNotReplaceAPageChosenMeanwhile()
+    {
+        using (var zip = System.IO.Compression.ZipFile.Open(_dir.At("slow.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            for (var i = 0; i < 20_000; i++)
+                zip.CreateEntry($"{i}.txt");
+        }
+
+        _dialogs.Files = [_dir.File("a.txt", [1])];
+        var open = _main.OpenPathsAsync([_dir.At("slow.zip")]);
+        await _main.AddFilesCommand.ExecuteAsync(null);
+        await open;
+
+        Assert.IsType<CompressViewModel>(_main.Page);
+    }
 }

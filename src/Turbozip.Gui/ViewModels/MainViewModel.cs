@@ -13,6 +13,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly Engine _engine;
     private readonly IDialogs _dialogs;
+    private OperationViewModel? _running;
 
     public MainViewModel(Engine engine, IDialogs dialogs)
     {
@@ -29,7 +30,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string Title => Page is ArchiveViewModel archive ? $"{archive.Name} - TurboZip" : "TurboZip";
 
-    public bool IsBusy => Page is OperationViewModel { IsRunning: true };
+    public bool IsBusy => _running is { IsRunning: true };
+
+    public void ReportError(string message) => ErrorMessage = message;
 
     /// <summary>The archive a dropped path stands for: a later volume means its set.</summary>
     public static string? ArchiveOf(string path)
@@ -59,7 +62,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task CancelAndWaitAsync()
     {
-        if (Page is OperationViewModel { IsRunning: true } operation)
+        if (_running is { IsRunning: true } operation)
         {
             operation.Cancel();
             await operation.Completion;
@@ -90,10 +93,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void Compress(IReadOnlyList<string> paths)
     {
-        if (paths.Count == 0)
+        // A picker need not block the window: an operation may have started meanwhile.
+        if (paths.Count == 0 || IsBusy)
             return;
 
-        var compress = new CompressViewModel(_engine, _dialogs, Show);
+        CompressViewModel compress = null!;
+        compress = new CompressViewModel(_engine, _dialogs, operation => Show(compress, operation));
         compress.AddPaths(paths);
         Go(compress);
     }
@@ -101,12 +106,14 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task OpenAsync(string path)
     {
         ErrorMessage = null;
+        var origin = Page;
         try
         {
-            var archive = await ArchiveViewModel.OpenAsync(path, _engine, _dialogs, Show);
+            ArchiveViewModel archive = null!;
+            archive = await ArchiveViewModel.OpenAsync(path, _engine, _dialogs, operation => Show(archive, operation));
 
-            // An operation may have started while this one was being read.
-            if (!IsBusy)
+            // Reading takes a while: if the user has moved on, this one is no longer wanted.
+            if (Page == origin)
                 Go(archive);
         }
         catch (Exception e) when (e is TurbozipException or IOException or UnauthorizedAccessException)
@@ -115,9 +122,13 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private void Show(OperationViewModel operation)
+    /// <summary>Runs what a page asked for, unless the user has left that page while it was preparing.</summary>
+    private void Show(object origin, OperationViewModel operation)
     {
-        var origin = Page;
+        if (Page != origin || IsBusy)
+            return;
+
+        _running = operation;
         operation.Closed += () => Go(operation.State == OperationState.Succeeded ? new StartPage() : origin);
         Go(operation);
 

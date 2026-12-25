@@ -22,7 +22,7 @@ public sealed class CompressArchive(IFileSystem files, IBlockCodec codec, IArchi
         warn ??= _ => { };
         try
         {
-            var sources = files.Scan(request.Inputs, request.Output, warn, request.Settings.VolumeSize is not null);
+            var sources = files.Scan(request.Inputs, request.Output, warn, request.Settings.VolumeSize is not null, ct);
             Validate(sources);
             ct.ThrowIfCancellationRequested();
 

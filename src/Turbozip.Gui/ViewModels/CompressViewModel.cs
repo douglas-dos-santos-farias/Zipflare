@@ -14,6 +14,7 @@ public sealed partial class CompressViewModel : ObservableObject
     private readonly Engine _engine;
     private readonly IDialogs _dialogs;
     private readonly Action<OperationViewModel> _show;
+    private string? _suggested;
 
     public CompressViewModel(Engine engine, IDialogs dialogs, Action<OperationViewModel> show)
     {
@@ -57,9 +58,13 @@ public sealed partial class CompressViewModel : ObservableObject
                 continue;
 
             if (Inputs.Count == 0 && Output.Length == 0)
-                Output = Suggest(path, isFolder);
+                Output = _suggested = Suggest(path, isFolder);
             Inputs.Add(new InputItem(path, isFolder ? "folder" : Format.Size(file.Length)));
         }
+
+        // Compressing a .zip: the name suggested for the output is then an input. A name the user typed is left alone.
+        while (Output == _suggested && Inputs.Any(i => comparer.Equals(i.Path, Output)))
+            Output = _suggested = Output[..^".zip".Length] + "-archive.zip";
     }
 
     [RelayCommand]

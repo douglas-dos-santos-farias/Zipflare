@@ -10,6 +10,8 @@ internal sealed class FakeDialogs : IDialogs
     public Queue<string?> Passwords { get; } = new();
     public List<string> Questions { get; } = [];
     public List<bool> Wrong { get; } = [];
+    /// <summary>When set, the password prompt stays open until it completes.</summary>
+    public TaskCompletionSource<string?>? Prompt { get; set; }
 
     public Task<IReadOnlyList<string>> PickFilesAsync() => Task.FromResult(Files);
 
@@ -24,7 +26,7 @@ internal sealed class FakeDialogs : IDialogs
     public Task<string?> AskPasswordAsync(string archiveName, bool wrong)
     {
         Wrong.Add(wrong);
-        return Task.FromResult(Passwords.Count > 0 ? Passwords.Dequeue() : null);
+        return Prompt?.Task ?? Task.FromResult(Passwords.Count > 0 ? Passwords.Dequeue() : null);
     }
 
     public Task<bool> ConfirmAsync(string question)

@@ -98,4 +98,16 @@ public sealed class ViewTests : IDisposable
         Assert.True(operation.Completion.IsCompleted);
         Assert.Empty(Directory.GetFiles(_dir.Path, "*.tmp"));
     }
+
+    [AvaloniaFact]
+    public void UnexpectedError_OutsideAnOperation_IsShown_NotFatal()
+    {
+        var window = Show();
+
+        Dispatcher.UIThread.Post(() => throw new InvalidOperationException("boom"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("boom", window.ViewModel.ErrorMessage);
+        window.Close();
+    }
 }

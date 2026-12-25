@@ -165,4 +165,39 @@ public class OperationViewModelTests
 
         Assert.Equal(("100%", 1d), (viewModel.Percent, viewModel.Fraction));
     }
+
+    [Fact]
+    public async Task HugeTimeLeft_DoesNotOverflow()
+    {
+        var time = new FakeTime();
+        var viewModel = New((progress, _, _) =>
+        {
+            progress.Report(new ProgressInfo(0, 4L << 40, ""));
+            time.Advance(2);
+            progress.Report(new ProgressInfo(4, 4L << 40, ""));
+            return Task.Delay(50);
+        }, time);
+        var run = viewModel.RunAsync();
+        await Task.Delay(10, TestContext.Current.CancellationToken);
+
+        viewModel.Refresh();
+
+        Assert.Equal("Estimating…", viewModel.TimeLeft);
+        await run;
+    }
+
+    [Fact]
+    public async Task Cancel_ShowsItWasHeard()
+    {
+        var gate = new TaskCompletionSource();
+        var viewModel = New((_, _, _) => gate.Task);
+        var run = viewModel.RunAsync();
+
+        viewModel.Cancel();
+
+        Assert.Equal("Cancelling…", viewModel.Title);
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
+        gate.SetResult();
+        await run;
+    }
 }

@@ -140,4 +140,18 @@ public sealed class CompressViewModelTests : IDisposable
         Assert.Single(_dialogs.Questions);
         Assert.Null(_shown);
     }
+
+    [Fact]
+    public void Output_IsNeverAnInput()
+    {
+        var zip = _dir.File("fotos.zip", [1]);
+        var viewModel = New();
+        viewModel.AddPaths([zip]);
+        Assert.Equal(_dir.At("fotos-archive.zip"), viewModel.Output);
+
+        var other = New();
+        other.AddPaths([_dir.File("a.txt", [1])]);
+        other.AddPaths([_dir.File("a.zip", [1])]);
+        Assert.Equal(_dir.At("a-archive.zip"), other.Output);
+    }
 }

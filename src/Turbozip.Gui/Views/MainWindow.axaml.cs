@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Turbozip.Gui.Services;
 using Turbozip.Gui.ViewModels;
 
@@ -15,6 +16,16 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, (_, e) =>
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None);
         AddHandler(DragDrop.DropEvent, OnDrop);
+
+        // Commands and event handlers end up here when they throw: show it instead of ending the process.
+        Dispatcher.UIThread.UnhandledException += OnUnhandled;
+        Closed += (_, _) => Dispatcher.UIThread.UnhandledException -= OnUnhandled;
+    }
+
+    private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        ViewModel.ReportError(e.Exception.Message);
+        e.Handled = true;
     }
 
     public MainViewModel ViewModel => (MainViewModel)DataContext!;

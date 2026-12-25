@@ -77,12 +77,16 @@ public sealed partial class ArchiveViewModel : ObservableObject
     public partial string Destination { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExtractAllCommand), nameof(ExtractSelectedCommand))]
+    private partial bool IsPreparing { get; set; }
+
+    [ObservableProperty]
     public partial int OverwriteIndex { get; set; }
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
-    private bool CanExtractAll => !string.IsNullOrWhiteSpace(Destination);
+    private bool CanExtractAll => !IsPreparing && !string.IsNullOrWhiteSpace(Destination);
 
     private bool CanExtractSelected => CanExtractAll && Selected.Count > 0;
 
@@ -102,6 +106,19 @@ public sealed partial class ArchiveViewModel : ObservableObject
     private async Task ExtractAsync(string[]? only)
     {
         ErrorMessage = null;
+        IsPreparing = true;
+        try
+        {
+            await PrepareAsync(only);
+        }
+        finally
+        {
+            IsPreparing = false;
+        }
+    }
+
+    private async Task PrepareAsync(string[]? only)
+    {
         string? password = null;
         if (FirstEncrypted(only) is var encrypted and >= 0)
         {

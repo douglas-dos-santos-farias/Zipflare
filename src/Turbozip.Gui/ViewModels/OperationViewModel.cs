@@ -118,14 +118,25 @@ public sealed partial class OperationViewModel : ObservableObject, IProgress<Pro
         Percent = $"{(int)(Fraction * 100)}%";
         Processed = $"{Format.Size(latest.ProcessedBytes)} of {Format.Size(latest.TotalBytes)}";
         Speed = $"{Format.Size((long)speed)}/s";
-        TimeLeft = elapsed >= 1 && speed > 0
-            ? Format.Duration(TimeSpan.FromSeconds((latest.TotalBytes - latest.ProcessedBytes) / speed))
-            : "Estimating…";
+        // A stalled start can put the estimate beyond what a TimeSpan holds, and it would mean nothing anyway.
+        var left = elapsed >= 1 && speed > 0 ? (latest.TotalBytes - latest.ProcessedBytes) / speed : double.PositiveInfinity;
+        TimeLeft = left < 100 * 3600 ? Format.Duration(TimeSpan.FromSeconds(left)) : "Estimating…";
         CurrentEntry = latest.CurrentEntry;
     }
 
-    [RelayCommand(CanExecute = nameof(IsRunning))]
-    public void Cancel() => _cancel.Cancel();
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    public void Cancel()
+    {
+        if (!CanCancel)
+            return;
+
+        // Stopping may take a moment: say the click was heard.
+        Title = "Cancelling…";
+        _cancel.Cancel();
+        CancelCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanCancel => IsRunning && !_cancel.IsCancellationRequested;
 
     [RelayCommand(CanExecute = nameof(IsOver))]
     private void Close() => Closed?.Invoke();
