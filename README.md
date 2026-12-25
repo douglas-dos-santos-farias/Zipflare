@@ -40,11 +40,11 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 
 - Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
 - Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
-- A release com os executáveis prontos ainda não foi publicada; o CI gera a GUI em Native AOT para Windows e Linux.
+- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Turbozip/releases).
 
 ## Pacote NuGet
 
-`Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). Ainda não está publicado no NuGet.org.
+`Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). O pacote é publicado no GitHub Packages deste repositório.
 
 ## Download
 
