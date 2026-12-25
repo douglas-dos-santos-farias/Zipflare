@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Overrides of Directory.Build.props: netstandard2.0 has neither the implicit usings nor the AOT analyzers. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Turbozip.Client</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Drives the turbozip executable (parallel ZIP, AES-256, split volumes), shipped for win-x64 and linux-x64.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not every member needs a comment. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="build/Turbozip.Client.targets" Pack="true" PackagePath="build/" />
+    <None Include="buildTransitive/Turbozip.Client.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <!-- The executables, published beforehand: pack with -p:TurbozipBinaries=<folder with win-x64/ and linux-x64/>. -->
+  <ItemGroup Condition="'$(TurbozipBinaries)' != ''">
+    <None Include="$(TurbozipBinaries)/win-x64/turbozip.exe" Pack="true" PackagePath="tools/win-x64/" Visible="false" />
+    <None Include="$(TurbozipBinaries)/linux-x64/turbozip" Pack="true" PackagePath="tools/linux-x64/" Visible="false" />
+  </ItemGroup>
+
+  <!-- A package without them installs and then finds nothing to run. -->
+  <Target Name="RequireTurbozipBinaries" BeforeTargets="GenerateNuspec">
+    <Error Condition="'$(TurbozipBinaries)' == '' Or !Exists('$(TurbozipBinaries)/win-x64/turbozip.exe') Or !Exists('$(TurbozipBinaries)/linux-x64/turbozip')"
+           Text="Pack needs -p:TurbozipBinaries=&lt;folder&gt; with win-x64/turbozip.exe and linux-x64/turbozip. Got: '$(TurbozipBinaries)'." />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Turbozip.Client.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

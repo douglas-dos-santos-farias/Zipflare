@@ -15,8 +15,11 @@ internal static class PasswordInput
         {
             try
             {
-                using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
-                first.SetResult(input.ReadLine());
+                // Detecting the encoding would let a byte order mark switch it: .NET Framework can send a UTF-16
+                // one ahead of UTF-8 bytes. Whatever the mark, it decodes to these, and is dropped.
+                using var input = new StreamReader(
+                    Console.OpenStandardInput(), Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+                first.SetResult(input.ReadLine()?.TrimStart('\uFEFF', '\uFFFD', '\0'));
                 while (input.ReadLine() is { } line)
                 {
                     if (line == "cancel")
