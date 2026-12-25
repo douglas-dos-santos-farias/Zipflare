@@ -30,6 +30,18 @@ turbozip extract fotos.zip.001 -d restaurado
 - `--threads` vai de 1 a 1024.
 - A senha nunca é aceita como argumento: é pedida sem eco no terminal ou lida da entrada padrão (`--password-stdin`).
 
+## Interface gráfica
+
+```
+dotnet run --project src/Turbozip.Gui -c Release
+```
+
+Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com nível, senha e volumes, abre um ZIP e extrai tudo ou só o que for selecionado, com progresso, velocidade, tempo restante e cancelamento.
+
+- Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
+- Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
+- A release com os executáveis prontos ainda não foi publicada; o CI gera a GUI em Native AOT para Windows e Linux.
+
 ## Pacote NuGet
 
 `Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). Ainda não está publicado no NuGet.org.
