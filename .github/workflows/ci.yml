@@ -43,6 +43,21 @@ jobs:
           name: cli-${{ matrix.rid }}
           path: publish/${{ matrix.exe }}
           if-no-files-found: error
+      - run: dotnet publish src/Turbozip.Gui -c Release -r ${{ matrix.rid }} -o publish-gui
+      # Trimming can break the views only at run time: the window must open and stay open. Linux runners have no display.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process publish-gui/turbozip-gui.exe -PassThru
+          Start-Sleep -Seconds 5
+          if ($p.HasExited) { throw "The GUI exited with code $($p.ExitCode)." }
+          Stop-Process -Id $p.Id
+      # The whole folder: the native libraries sit next to the executable.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-${{ matrix.rid }}
+          path: publish-gui/
+          if-no-files-found: error
 
   # The NuGet package with the AOT executables, used as a consumer would. Publishing it belongs to the release.
   package:

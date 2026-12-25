@@ -1,0 +1,5 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Turbozip.Gui.Views.MainWindow"
+        Title="TurboZip"
+        Width="880" Height="600" MinWidth="720" MinHeight="520" />
