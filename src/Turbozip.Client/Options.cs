@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace Turbozip.Client;
 
@@ -16,8 +17,20 @@ public sealed class TurbozipClientOptions
     /// <summary>The turbozip executable to run; null to use the one shipped with the package.</summary>
     public string? ExecutablePath { get; set; }
 
-    /// <summary>How long a cancelled operation may take to stop by itself before the process is killed.</summary>
-    public TimeSpan CancelTimeout { get; set; } = TimeSpan.FromSeconds(10);
+    private TimeSpan _cancelTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long a cancelled operation may take to stop by itself before the process is killed;
+    /// <see cref="Timeout.InfiniteTimeSpan"/> to never kill it.
+    /// </summary>
+    public TimeSpan CancelTimeout
+    {
+        get => _cancelTimeout;
+        // What a timer takes: anything else would throw later, out of the caller's Cancel().
+        set => _cancelTimeout = value == Timeout.InfiniteTimeSpan || (value >= TimeSpan.Zero && value.TotalMilliseconds <= int.MaxValue)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(value), value, "Not a timeout.");
+    }
 }
 
 /// <summary>What is left null takes the default of the command line.</summary>

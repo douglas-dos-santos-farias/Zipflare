@@ -88,6 +88,24 @@ public sealed class CancellationTests : IDisposable
         Assert.Equal([zeros], Files());
     }
 
+    // A kill can cut a line in half: that is still a cancellation. A stand-in writes the broken line.
+    [Fact]
+    public async Task BrokenLineAfterCancel_IsOperationCanceled()
+    {
+        const string start = """{"type":"start","v":1,"totalBytes":1}""";
+        var windows = OperatingSystem.IsWindows();
+        var fake = _temp.At(windows ? "fake.cmd" : "fake.sh");
+        File.WriteAllText(fake, windows
+            ? $"@echo off\r\necho {start}\r\necho {{\"type\":\"pro\r\n"
+            : $"#!/bin/sh\necho '{start}'\necho '{{\"type\":\"pro'\n");
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        var client = new TurbozipClient(new() { ExecutablePath = fake });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.TestAsync("x.zip", null, CancelAtStart, _cancel.Token));
+    }
+
     [Fact]
     public async Task AlreadyCancelled_StartsNothing()
     {
