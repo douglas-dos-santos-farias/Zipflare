@@ -22,12 +22,12 @@ public sealed class VolumeOutputFile : IOutputFile
     {
         _basePath = Path.GetFullPath(basePath);
         _policy = policy;
-        var exists = Exists(_basePath);
-        if (exists && policy != OverwritePolicy.Overwrite)
-            throw AtomicOutputFile.Exists(Part(_basePath, 1));
+        var existing = Existing(_basePath);
+        if (existing is not null && policy != OverwritePolicy.Overwrite)
+            throw AtomicOutputFile.Exists(existing);
 
         // Data must be on disk before it takes the place of a set the user already has.
-        _stream = new VolumeWriteStream(_basePath, volumeSize, flushToDisk: exists);
+        _stream = new VolumeWriteStream(_basePath, volumeSize, flushToDisk: existing is not null);
     }
 
     public Stream Stream => _stream;
@@ -36,13 +36,15 @@ public sealed class VolumeOutputFile : IOutputFile
     internal Action<string, string> Move { get; init; } = File.Move;
 
     /// <summary>True when any volume of <paramref name="basePath"/> is there, the first or a higher one.</summary>
-    public static bool Exists(string basePath)
+    public static bool Exists(string basePath) => Existing(basePath) is not null;
+
+    private static string? Existing(string basePath)
     {
         var full = Path.GetFullPath(basePath);
         var folder = Path.GetDirectoryName(full)!;
         var prefix = Path.GetFileName(full) + ".";
         var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        return Directory.Exists(folder) && Directory.EnumerateFiles(folder).Any(path =>
+        return !Directory.Exists(folder) ? null : Directory.EnumerateFiles(folder).Where(path =>
         {
             var name = Path.GetFileName(path);
             if (!name.StartsWith(prefix, comparison))
@@ -51,7 +53,7 @@ public sealed class VolumeOutputFile : IOutputFile
             var suffix = name[prefix.Length..];
             return int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
                 && number > 0 && suffix == number.ToString("D3", CultureInfo.InvariantCulture);
-        });
+        }).Min(StringComparer.Ordinal);
     }
 
     internal static string Part(string basePath, int number) =>
@@ -90,10 +92,10 @@ public sealed class VolumeOutputFile : IOutputFile
     private void Publish()
     {
         // A set that appeared after the constructor. Skip keeps it, like one that was there from the start.
-        if (_policy != OverwritePolicy.Overwrite && Exists(_basePath))
+        if (_policy != OverwritePolicy.Overwrite && Existing(_basePath) is { } existing)
         {
             if (_policy == OverwritePolicy.Fail)
-                throw AtomicOutputFile.Exists(Part(_basePath, 1));
+                throw AtomicOutputFile.Exists(existing);
             return;
         }
 

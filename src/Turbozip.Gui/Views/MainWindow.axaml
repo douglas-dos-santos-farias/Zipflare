@@ -11,6 +11,13 @@
   <DockPanel>
     <TextBlock DockPanel.Dock="Bottom" Classes="error" Margin="24,0,24,12" Text="{Binding ErrorMessage}"
                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="24,0,24,14"
+                IsVisible="{Binding Opening, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Name="Opening" Classes="muted" Text="{Binding Opening}" TextTrimming="CharacterEllipsis"
+                 AutomationProperties.LiveSetting="Polite" />
+      <ProgressBar Classes="opening" IsIndeterminate="{Binding Opening, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.Name="{Binding Opening}" />
+    </StackPanel>
     <TransitioningContentControl Name="Pages" Content="{Binding Page}">
       <TransitioningContentControl.DataTemplates>
         <DataTemplate x:DataType="vm:StartPage">

@@ -135,6 +135,7 @@ public sealed class VolumeTests : IDisposable
 
         Assert.Equal(ErrorCode.DestinationExists, error.Code);
         Assert.True(VolumeOutputFile.Exists(Base));
+        Assert.Contains(Path.GetFileName(VolumeOutputFile.Part(Base, part)), error.Message);
         Assert.Single(Names());
     }
 

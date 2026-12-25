@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Turbozip.Gui.Controls;
@@ -216,6 +217,27 @@ public sealed class ViewTests : IDisposable
         window.MouseMove(grid.TranslatePoint(new Point(60, grid.Bounds.Height + 40), window)!.Value);
         Until(() => grid.LevelAt(left) == 0 && grid.LevelAt(right) == 1);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void EmptyPassword_KeepsThePromptOpen_AndSaysSo()
+    {
+        var prompt = new PromptWindow("a.zip is password protected", "Extract", password: true);
+        prompt.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        prompt.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(prompt.IsVisible);
+        var error = prompt.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "Error");
+        Assert.Equal((true, "Enter the password."), (error.IsVisible, error.Text));
+        Assert.True(prompt.GetVisualDescendants().OfType<TextBox>().Single().IsFocused);
+
+        prompt.KeyTextInput("secret");
+        prompt.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(prompt.IsVisible);
     }
 
     private static void Until(Func<bool> done)

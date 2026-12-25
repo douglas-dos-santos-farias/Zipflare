@@ -14,10 +14,25 @@ public partial class PromptWindow : Window
         Heading.Text = heading;
         Yes.Content = accept;
         Password.IsVisible = PasswordLabel.IsVisible = password;
-        Error.Text = error;
-        Error.IsVisible = error is not null;
-        Yes.Click += (_, _) => Close(password ? Password.Text ?? "" : "");
+        ShowError(error);
+        Yes.Click += (_, _) =>
+        {
+            if (password && string.IsNullOrEmpty(Password.Text))
+            {
+                ShowError("Enter the password.");
+                Password.Focus();
+                return;
+            }
+
+            Close(Password.Text ?? "");
+        };
         No.Click += (_, _) => Close(null);
         Opened += (_, _) => (password ? (Control)Password : No).Focus();
+    }
+
+    private void ShowError(string? error)
+    {
+        Error.Text = error;
+        Error.IsVisible = error is not null;
     }
 }
