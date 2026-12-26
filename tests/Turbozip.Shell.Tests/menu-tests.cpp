@@ -86,6 +86,17 @@ struct Menu
                 ids.push_back(Item(item.hSubMenu, j).wID);
             }
         }
+        if (_wgetenv(L"TURBOZIP_PROBE"))
+        {
+            CLSID id;
+            CLSIDFromString(Class, &id);
+            ComPtr<IUnknown> a, b;
+            wprintf(L"  SHCo %08lx", SHCoCreateInstance(nullptr, &id, nullptr, IID_PPV_ARGS(&a)));
+            wprintf(L" Co %08lx admin %d menu:", CoCreateInstance(id, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&b)), IsUserAnAdmin());
+            for (int i = 0; i < GetMenuItemCount(handle); i++)
+                wprintf(L" <%s>", Text(handle, i).c_str());
+            wprintf(L"\n");
+        }
         RegOverridePredefKey(HKEY_CLASSES_ROOT, nullptr);
     }
 
@@ -179,6 +190,8 @@ int wmain(int, wchar_t** argv)
     Set(L"any\\shell\\TurboZip", L"MUIVerb", L"TurboZip");
     Set(L"any\\shell\\TurboZip", L"ExplorerCommandHandler", Class);
     Set(L"any\\shell\\TurboZip", L"MultiSelectModel", L"Player");
+    if (_wgetenv(L"TURBOZIP_PROBE"))
+        Set(L"any\\shell\\Probe\\command", nullptr, L"notepad.exe");
     RegOpenKeyExW(hive, L"any", 0, KEY_READ, &verbs);
 
     const std::wstring add = L"Adicionar ao arquivo...";
