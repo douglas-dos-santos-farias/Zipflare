@@ -1,3 +1,0 @@
-<Project>
-  <Import Project="$(MSBuildThisFileDirectory)../buildTransitive/Turbozip.Client.targets" />
-</Project>

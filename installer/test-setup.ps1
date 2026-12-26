@@ -1,5 +1,5 @@
 <#
-Installs, upgrades and removes TurboZip for real, and checks what is left each time.
+Installs, upgrades and removes Zipflare for real, and checks what is left each time.
 It changes the PATH of the machine (and puts it back at the end): meant for CI.
 #>
 param(
@@ -9,14 +9,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $env:CI -and -not $Force) { throw 'This installs TurboZip and changes the PATH of this machine. Use -Force to run it outside CI.' }
+if (-not $env:CI -and -not $Force) { throw 'This installs Zipflare and changes the PATH of this machine. Use -Force to run it outside CI.' }
 
-$app = "$env:ProgramFiles\Turbozip"
+$app = "$env:ProgramFiles\Zipflare"
 $bin = "$app\bin"
-$gui = "$app\turbozip-gui.exe"
+$gui = "$app\zipflare-gui.exe"
 $shortcuts = @(
-    "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\TurboZip.lnk"
-    "$([Environment]::GetFolderPath('CommonPrograms'))\TurboZip.lnk")
+    "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Zipflare.lnk"
+    "$([Environment]::GetFolderPath('CommonPrograms'))\Zipflare.lnk")
 $uninstallKeys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
 $environment = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
 
@@ -36,8 +36,8 @@ function Assert-Path([string] $expected, [string] $what) {
 }
 
 $classes = 'HKLM:\SOFTWARE\Classes'
-$menuClass = "$classes\CLSID\{B9C5E1A7-2F64-4D3B-8E0A-61D7C3F4A925}"
-$ours = $menuClass, "$classes\*\shell\TurboZip", "$classes\Directory\shell\TurboZip", "$classes\TurboZip.zip", 'HKLM:\SOFTWARE\Turbozip'
+$menuClass = "$classes\CLSID\{4A452DA6-8690-4FEE-9ED7-8563D92561EA}"
+$ours = $menuClass, "$classes\*\shell\Zipflare", "$classes\Directory\shell\Zipflare", "$classes\Zipflare.zip", 'HKLM:\SOFTWARE\Zipflare'
 
 # -LiteralPath: one of the keys is called "*".
 function Get-Value([string] $key, [string] $name = '') {
@@ -97,9 +97,9 @@ public static class Menus {
 }
 "@
 $lines = @(foreach ($name in 'a.txt', 'folder', 'a.zip') {
-    "$name=$([Menus]::Of("$env:MENU_FOLDER\$name") -contains 'TurboZip')"
+    "$name=$([Menus]::Of("$env:MENU_FOLDER\$name") -contains 'Zipflare')"
 })
-$lines += "loaded=$([bool]((Get-Process -Id $PID).Modules | Where-Object ModuleName -eq 'turbozip-shell.dll'))"
+$lines += "loaded=$([bool]((Get-Process -Id $PID).Modules | Where-Object ModuleName -eq 'zipflare-shell.dll'))"
 $lines | Set-Content "$env:MENU_FOLDER\menus.tmp"
 Move-Item "$env:MENU_FOLDER\menus.tmp" "$env:MENU_FOLDER\menus.txt"
 Start-Sleep -Seconds 600
@@ -116,7 +116,7 @@ Start-Sleep -Seconds 600
     $process
 }
 
-function Get-Registrations { @(Get-ChildItem $uninstallKeys -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('DisplayName') -like 'TurboZip*' }) }
+function Get-Registrations { @(Get-ChildItem $uninstallKeys -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('DisplayName') -like 'Zipflare*' }) }
 
 # Waits for the child processes too: the uninstaller works from a copy of itself.
 function Invoke-Silent([string] $file) {
@@ -125,20 +125,20 @@ function Invoke-Silent([string] $file) {
 function Install { Invoke-Silent (Resolve-Path $Setup).Path }
 function Uninstall { Invoke-Silent "$app\unins000.exe" }
 
-Assert (-not (Test-Path $app)) 'TurboZip is not installed yet'
+Assert (-not (Test-Path $app)) 'Zipflare is not installed yet'
 $original = Get-RawPath
 $originalKind = $environment.GetValueKind('Path')
 $zipBefore = Get-Value "$classes\.zip"
 $window = $command = $menus = $null
 try {
-    $before = $original.TrimEnd(';') + ';%SystemRoot%\TurbozipTest;'
+    $before = $original.TrimEnd(';') + ';%SystemRoot%\ZipflareTest;'
     Set-RawPath $before
     Assert ((Install) -eq 0) 'installs'
     Assert-Path "$before$bin;" 'the PATH gained one entry'
 
     $env:PATH = [Environment]::ExpandEnvironmentVariables((Get-RawPath))
-    Assert ((Get-Command turbozip).Source -eq "$bin\turbozip.exe") 'turbozip is found through the PATH'
-    Assert ("$(turbozip --version)".StartsWith($Version)) "turbozip --version says $Version"
+    Assert ((Get-Command zipflare).Source -eq "$bin\zipflare.exe") 'zipflare is found through the PATH'
+    Assert ("$(zipflare --version)".StartsWith($Version)) "zipflare --version says $Version"
 
     $shell = New-Object -ComObject WScript.Shell
     foreach ($shortcut in $shortcuts) {
@@ -146,21 +146,21 @@ try {
         Assert ($shell.CreateShortcut($shortcut).TargetPath -eq $gui) "$shortcut opens the window"
     }
 
-    Assert ((Get-Value "$classes\TurboZip.zip\shell\open\command") -eq "`"$gui`" `"%1`"") 'a .zip can be opened with TurboZip'
-    Assert ((Get-Item "$classes\.zip\OpenWithProgids").GetValueNames() -contains 'TurboZip.zip') 'TurboZip is in "Open with"'
-    $capabilities = Get-Value 'HKLM:\SOFTWARE\RegisteredApplications' 'TurboZip'
-    Assert ((Get-Value "HKLM:\$capabilities\FileAssociations" '.zip') -eq 'TurboZip.zip') 'TurboZip can be chosen as the default'
+    Assert ((Get-Value "$classes\Zipflare.zip\shell\open\command") -eq "`"$gui`" `"%1`"") 'a .zip can be opened with Zipflare'
+    Assert ((Get-Item "$classes\.zip\OpenWithProgids").GetValueNames() -contains 'Zipflare.zip') 'Zipflare is in "Open with"'
+    $capabilities = Get-Value 'HKLM:\SOFTWARE\RegisteredApplications' 'Zipflare'
+    Assert ((Get-Value "HKLM:\$capabilities\FileAssociations" '.zip') -eq 'Zipflare.zip') 'Zipflare can be chosen as the default'
     Assert ((Get-Value "$classes\.zip") -eq $zipBefore) 'what opened a .zip still does'
 
-    $folder = (New-Item -ItemType Directory "$env:TEMP\turbozip-menus-$(Get-Random)").FullName
+    $folder = (New-Item -ItemType Directory "$env:TEMP\zipflare-menus-$(Get-Random)").FullName
     New-Item -ItemType Directory "$folder\folder" | Out-Null
     'x' | Set-Content "$folder\a.txt"
-    turbozip compress "$folder\a.txt" -o "$folder\a.zip" | Out-Null
+    zipflare compress "$folder\a.txt" -o "$folder\a.zip" | Out-Null
     $menus = Start-Menus $folder
     $found = @(Get-Content "$folder\menus.txt")
     foreach ($line in 'a.txt=True', 'folder=True', 'a.zip=True', 'loaded=True') { Assert ($found -contains $line) "context menu: $line" }
     Assert ((Install) -eq 0) 'installs while the menu is in use'
-    Assert ((Test-Path "$app\turbozip-shell.dll") -and @(Get-ChildItem "$app\*.old").Count -eq 1) 'the new menu is in place and the one in use was set aside'
+    Assert ((Test-Path "$app\zipflare-shell.dll") -and @(Get-ChildItem "$app\*.old").Count -eq 1) 'the new menu is in place and the one in use was set aside'
     $menus.Kill()
     $menus.WaitForExit()
     Remove-Item "$folder\menus.txt"
@@ -174,7 +174,7 @@ try {
     $window.WaitForExit()
 
     # Encrypting with the password still to come: it waits for as long as its input stays open.
-    $start = [Diagnostics.ProcessStartInfo]::new("$bin\turbozip.exe", "compress `"$env:WINDIR\win.ini`" -o `"$env:TEMP\turbozip-test.zip`" --encrypt --password-stdin")
+    $start = [Diagnostics.ProcessStartInfo]::new("$bin\zipflare.exe", "compress `"$env:WINDIR\win.ini`" -o `"$env:TEMP\zipflare-test.zip`" --encrypt --password-stdin")
     $start.UseShellExecute = $false
     $start.RedirectStandardInput = $true
     $command = [Diagnostics.Process]::Start($start)
@@ -185,7 +185,7 @@ try {
     $command.Kill()
     $command.WaitForExit()
 
-    $other = $before + 'c:\program files\turbozip\BIN\;'
+    $other = $before + 'c:\program files\zipflare\BIN\;'
     Set-RawPath $other
     Assert ((Install) -eq 0) 'installs over itself'
     Assert-Path $other 'an entry written another way is not repeated'
@@ -197,8 +197,8 @@ try {
     foreach ($shortcut in $shortcuts) { Assert (-not (Test-Path $shortcut)) "$shortcut is gone" }
     Assert ((Get-Registrations).Count -eq 0) 'the registration is gone'
     foreach ($key in $ours) { Assert (-not (Test-Path -LiteralPath $key)) "$key is gone" }
-    Assert ($null -eq (Get-Value 'HKLM:\SOFTWARE\RegisteredApplications' 'TurboZip')) 'TurboZip can no longer be chosen as the default'
-    Assert ($null -eq (Get-Value "$classes\.zip\OpenWithProgids" 'TurboZip.zip')) 'TurboZip is no longer in "Open with"'
+    Assert ($null -eq (Get-Value 'HKLM:\SOFTWARE\RegisteredApplications' 'Zipflare')) 'Zipflare can no longer be chosen as the default'
+    Assert ($null -eq (Get-Value "$classes\.zip\OpenWithProgids" 'Zipflare.zip')) 'Zipflare is no longer in "Open with"'
     Assert ((Get-Value "$classes\.zip") -eq $zipBefore) 'what opened a .zip before still does'
 
     $before = $before.TrimEnd(';')
@@ -210,7 +210,7 @@ try {
     Assert-Path $before 'the PATH is what it was, without a trailing separator'
     # By its own name, it would still be deleted when Windows restarts, even if installed again before that.
     $pending = @(Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' 'PendingFileRenameOperations' -ErrorAction SilentlyContinue)
-    Assert (-not (Test-Path "$app\turbozip-shell.dll") -and -not ($pending -like '*\turbozip-shell.dll')) 'the menu in use was set aside'
+    Assert (-not (Test-Path "$app\zipflare-shell.dll") -and -not ($pending -like '*\zipflare-shell.dll')) 'the menu in use was set aside'
     $menus.Kill()
     $menus.WaitForExit()
     Remove-Item -Recurse $folder

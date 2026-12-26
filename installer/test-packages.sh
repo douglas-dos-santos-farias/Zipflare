@@ -21,26 +21,26 @@ inside() {
         export DEBIAN_FRONTEND=noninteractive
         # What is required must be enough: the recommended packages also bring ICU.
         install() { apt-get install -y -qq --no-install-recommends "$@" > /dev/null; }
-        remove() { apt-get remove -y -qq turbozip > /dev/null; }
+        remove() { apt-get remove -y -qq zipflare > /dev/null; }
         apt-get update -qq
         install /packages/*.deb
         display=(xvfb xauth desktop-file-utils xdg-utils)
 
         # 1.0.0-rc.1 must be older than 1.0.0, or the final version would not be an upgrade.
         if [[ $version == *-* ]]; then
-            dpkg --compare-versions "$(dpkg-query -W -f '${Version}' turbozip)" lt "${version%%-*}"
+            dpkg --compare-versions "$(dpkg-query -W -f '${Version}' zipflare)" lt "${version%%-*}"
             echo "ok: older than ${version%%-*}"
         fi
     else
         install() { dnf install -y -q "$@" > /dev/null; }
-        remove() { dnf remove -y -q turbozip > /dev/null; }
+        remove() { dnf remove -y -q zipflare > /dev/null; }
         install /packages/*.rpm
         display=(xorg-x11-server-Xvfb desktop-file-utils xdg-utils)
     fi
     echo 'ok: installs'
 
-    [[ $(turbozip --version) == "$version"* ]]
-    echo "ok: turbozip --version says $version"
+    [[ $(zipflare --version) == "$version"* ]]
+    echo "ok: zipflare --version says $version"
 
     # Before the virtual display, which would bring the same libraries and hide a forgotten one.
     for lib in libX11.so.6 libICE.so.6 libSM.so.6 libXext.so.6 libXi.so.6 libXrandr.so.2 libXcursor.so.1 libfontconfig.so.1; do
@@ -51,26 +51,26 @@ inside() {
     echo 'ok: the package brings what the window loads, and no ICU'
 
     install "${display[@]}"
-    desktop-file-validate /usr/share/applications/turbozip.desktop
+    desktop-file-validate /usr/share/applications/zipflare.desktop
     echo 'ok: the menu entry is valid'
 
     default() { su someone -c 'xdg-mime query default application/zip'; }
     [[ $(default) == other.desktop ]] || { echo "the default changed to: $(default)"; return 1; }
-    su someone -c 'xdg-mime default turbozip.desktop application/zip'
-    [[ $(default) == turbozip.desktop ]] || { echo "the default is: $(default)"; return 1; }
+    su someone -c 'xdg-mime default zipflare.desktop application/zip'
+    [[ $(default) == zipflare.desktop ]] || { echo "the default is: $(default)"; return 1; }
     echo 'ok: the default for .zip only changes when asked'
 
-    turbozip compress /usr/share/applications/turbozip.desktop -o /tmp/a.zip > /dev/null
+    zipflare compress /usr/share/applications/zipflare.desktop -o /tmp/a.zip > /dev/null
 
     # 124: still open when the time was up.
     local code=0
-    xvfb-run -a timeout 8 turbozip-gui /tmp/a.zip || code=$?
+    xvfb-run -a timeout 8 zipflare-gui /tmp/a.zip || code=$?
     ((code == 124)) || { echo "the window exited with code $code"; return 1; }
     echo 'ok: the window opens and stays open'
 
     remove
     local path
-    for path in /usr/bin/turbozip /usr/bin/turbozip-gui /usr/lib/turbozip /usr/share/doc/turbozip /usr/share/applications/turbozip.desktop; do
+    for path in /usr/bin/zipflare /usr/bin/zipflare-gui /usr/lib/zipflare /usr/share/doc/zipflare /usr/share/applications/zipflare.desktop; do
         [[ ! -e $path && ! -L $path ]] || { echo "left behind: $path"; return 1; }
     done
     echo 'ok: nothing is left'

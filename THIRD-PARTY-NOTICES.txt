@@ -1,4 +1,4 @@
-TurboZip includes the third-party software listed below, each under its own license.
+Zipflare includes the third-party software listed below, each under its own license.
 
 ====================================================================================================
 .NET runtime 10.0.16 (MIT)

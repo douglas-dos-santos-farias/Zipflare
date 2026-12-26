@@ -1,9 +1,0 @@
-<Project>
-  <!-- Plain files copied next to the application, the same way for every framework. -->
-  <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)../tools/win-x64/turbozip.exe" Link="turbozip/win-x64/turbozip.exe"
-          CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)../tools/linux-x64/turbozip" Link="turbozip/linux-x64/turbozip"
-          CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
-  </ItemGroup>
-</Project>

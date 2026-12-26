@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zipflare
+Comment=Compress and extract ZIP files
+Exec=zipflare-gui %F
+MimeType=application/zip;
+Icon=zipflare
+Terminal=false
+Categories=Utility;Archiving;Compression;

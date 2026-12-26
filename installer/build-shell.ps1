@@ -1,4 +1,4 @@
-<# Builds turbozip-shell.dll, the context menu. With -Test, also asks Windows for real menus made with it. #>
+<# Builds zipflare-shell.dll, the context menu. With -Test, also asks Windows for real menus made with it. #>
 param(
     [Parameter(Mandatory)] [string] $Out,
     [switch] $Test
@@ -26,23 +26,23 @@ function Invoke-Compiler([string] $folder, [string] $arguments) {
     finally { Pop-Location }
 }
 
-$menu = "`"$root\src\Turbozip.Shell\menu.cpp`" /link /DLL /guard:cf /DEF:`"$root\src\Turbozip.Shell\turbozip-shell.def`""
-Invoke-Compiler "$Out\obj" "/LD $menu /OUT:`"$Out\turbozip-shell.dll`""
+$menu = "`"$root\src\Zipflare.Shell\menu.cpp`" /link /DLL /guard:cf /DEF:`"$root\src\Zipflare.Shell\zipflare-shell.def`""
+Invoke-Compiler "$Out\obj" "/LD $menu /OUT:`"$Out\zipflare-shell.dll`""
 
 if ($Test) {
     $bin = "$Out\test"
-    $tests = "$root\tests\Turbozip.Shell.Tests"
+    $tests = "$root\tests\Zipflare.Shell.Tests"
     if (Test-Path $bin) { Remove-Item -Recurse -Force $bin }
-    Invoke-Compiler $bin "/LD /DTURBOZIP_TEST $menu /OUT:turbozip-shell.dll"
-    Invoke-Compiler $bin "/D_CRT_SECURE_NO_WARNINGS `"$tests\recorder.cpp`" /Fe:turbozip-gui.exe"
+    Invoke-Compiler $bin "/LD /DZIPFLARE_TEST $menu /OUT:zipflare-shell.dll"
+    Invoke-Compiler $bin "/D_CRT_SECURE_NO_WARNINGS `"$tests\recorder.cpp`" /Fe:zipflare-gui.exe"
     Invoke-Compiler $bin "/D_CRT_SECURE_NO_WARNINGS `"$tests\menu-tests.cpp`" /Fe:menu-tests.exe /link shell32.lib shlwapi.lib ole32.lib user32.lib advapi32.lib"
 
     # For an administrator, Windows only takes the class of a menu from the registry of the machine.
     $class = $null
     if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         if (-not $env:CI) { throw 'Run the tests without administrator rights: with them, they would have to change the registry of this machine.' }
-        $class = 'HKLM:\SOFTWARE\Classes\CLSID\{B9C5E1A7-2F64-4D3B-8E0A-61D7C3F4A925}'
-        New-Item -Force "$class\InprocServer32" -Value "$bin\turbozip-shell.dll" | Out-Null
+        $class = 'HKLM:\SOFTWARE\Classes\CLSID\{4A452DA6-8690-4FEE-9ED7-8563D92561EA}'
+        New-Item -Force "$class\InprocServer32" -Value "$bin\zipflare-shell.dll" | Out-Null
         Set-ItemProperty "$class\InprocServer32" ThreadingModel Apartment
     }
     try { & "$bin\menu-tests.exe" "$bin\data" }

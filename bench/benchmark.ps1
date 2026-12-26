@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Compara o turbozip com o 7-Zip (ZIP, nível padrão) no mesmo arquivo.
+  Compara o zipflare com o 7-Zip (ZIP, nível padrão) no mesmo arquivo.
 .DESCRIPTION
   Mede tempo, tamanho e pico de memória ao comprimir e extrair, e confere a integridade.
   Não use o computador enquanto ele roda.
@@ -13,11 +13,11 @@ param(
     [double] $SampleGB = 10,
     [int] $Runs = 3,
     # Mede só estas; o relatório de comparação só sai com as duas.
-    [ValidateSet('turbozip', '7-Zip')] [string[]] $Only = @('turbozip', '7-Zip'),
+    [ValidateSet('zipflare', '7-Zip')] [string[]] $Only = @('zipflare', '7-Zip'),
     # Espaço livre: 1,5x o arquivo inteiro, ou 2,5x uma amostra. Use o disco que você quer medir.
     [string] $WorkDir,
     # Executável a medir. Sem isso, é publicado aqui (JIT, sem AOT: a máquina não tem o linker C++).
-    [string] $Turbozip,
+    [string] $Zipflare,
     [string] $SevenZip = 'C:\Program Files\7-Zip\7z.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -64,12 +64,12 @@ $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($WorkDir))).AvailableFr
 $factor = if ($size -lt (Get-Item -LiteralPath $InputFile).Length) { 2.5 } else { 1.5 }
 if ($free -lt $size * $factor) { throw "Espaço insuficiente em ${WorkDir}: precisa de $([Math]::Ceiling($size * $factor / 1GB)) GB." }
 
-if (-not $Turbozip -and $Only -contains 'turbozip') {
-    $publish = Join-Path $PSScriptRoot 'out\turbozip'
-    dotnet publish (Join-Path $PSScriptRoot '..\src\Turbozip.Cli') -c Release -r win-x64 --self-contained `
+if (-not $Zipflare -and $Only -contains 'zipflare') {
+    $publish = Join-Path $PSScriptRoot 'out\zipflare'
+    dotnet publish (Join-Path $PSScriptRoot '..\src\Zipflare.Cli') -c Release -r win-x64 --self-contained `
         -p:PublishAot=false -o $publish --nologo -v quiet
-    if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar o turbozip.' }
-    $Turbozip = Join-Path $publish 'turbozip.exe'
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar o zipflare.' }
+    $Zipflare = Join-Path $publish 'zipflare.exe'
 }
 
 $sample = $InputFile
@@ -90,7 +90,7 @@ $hash = (Get-FileHash -LiteralPath $sample).Hash
 $entry = [IO.Path]::GetFileName($sample)
 
 $tools = @(
-    @{ Name = 'turbozip'; Exe = $Turbozip
+    @{ Name = 'zipflare'; Exe = $Zipflare
        Compress = { param($zip) @('compress', $sample, '-o', $zip) }
        Extract = { param($zip, $dir) @('extract', $zip, '-d', $dir) } }
     @{ Name = '7-Zip'; Exe = $SevenZip
@@ -118,7 +118,7 @@ $results = foreach ($run in 1..$Runs) {
         $extract = Measure-Tool $tool.Exe (& $tool.Extract $zip $dir)
 
         if ((Get-FileHash -LiteralPath (Join-Path $dir $entry)).Hash -ne $hash) { throw "$($tool.Name): arquivo extraído difere do original" }
-        if ($tool.Name -eq 'turbozip') { $null = Measure-Tool $SevenZip @('t', '-bso0', '-bsp0', $zip) }
+        if ($tool.Name -eq 'zipflare') { $null = Measure-Tool $SevenZip @('t', '-bso0', '-bsp0', $zip) }
 
         [pscustomobject]@{
             Tool = $tool.Name; Run = $run
@@ -153,7 +153,7 @@ if ($tools.Count -eq 2) {
     $report += @(
         "Velocidade de compressão: $([Math]::Round($summary[1].'Comprimir (s)' / $summary[0].'Comprimir (s)', 2))x a do 7-Zip (meta: 5x ou limitado pelo disco)"
         "Tamanho: $([Math]::Round(100 * ($summary[0].'ZIP (% do original)' / $summary[1].'ZIP (% do original)' - 1), 2))% em relação ao 7-Zip (meta: no máximo +5%)"
-        "Pico de memória do turbozip: $($summary[0].'Pico de memória (MB)') MB (meta: abaixo de 1024)"
+        "Pico de memória do zipflare: $($summary[0].'Pico de memória (MB)') MB (meta: abaixo de 1024)"
     )
 }
 $report

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A consumer of the built package, outside the solution: it needs the .nupkg in artifacts/nuget. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The release tests the version it is about to publish. -->
+    <ZipflareVersion Condition="'$(ZipflareVersion)' == ''">0.1.0</ZipflareVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Zipflare.Client" Version="$(ZipflareVersion)" />
+  </ItemGroup>
+
+</Project>

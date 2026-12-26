@@ -20,11 +20,11 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-            exe: turbozip.exe
+            exe: zipflare.exe
           # The oldest runner on purpose: the AOT binary needs at least the glibc of the machine that built it.
           - os: ubuntu-22.04
             rid: linux-x64
-            exe: turbozip
+            exe: zipflare
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,25 +42,25 @@ jobs:
       - run: dotnet test -c Release
         env:
           # Writes several GiB: Linux only.
-          TURBOZIP_LARGE_TESTS: ${{ runner.os == 'Linux' && '1' || '' }}
+          ZIPFLARE_LARGE_TESTS: ${{ runner.os == 'Linux' && '1' || '' }}
       # Trim and AOT warnings are errors, like every other warning.
-      - run: dotnet publish src/Turbozip.Cli -c Release -r ${{ matrix.rid }} -o publish ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+      - run: dotnet publish src/Zipflare.Cli -c Release -r ${{ matrix.rid }} -o publish ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
         shell: bash
-      - run: dotnet test tests/Turbozip.IntegrationTests -c Release --filter FullyQualifiedName~CliTests
+      - run: dotnet test tests/Zipflare.IntegrationTests -c Release --filter FullyQualifiedName~CliTests
         env:
-          TURBOZIP_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
+          ZIPFLARE_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
       - uses: actions/upload-artifact@v4
         with:
           name: cli-${{ matrix.rid }}
           path: publish/${{ matrix.exe }}
           if-no-files-found: error
-      - run: dotnet publish src/Turbozip.Gui -c Release -r ${{ matrix.rid }} -o publish-gui ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+      - run: dotnet publish src/Zipflare.Gui -c Release -r ${{ matrix.rid }} -o publish-gui ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
         shell: bash
       # Trimming can break the views only at run time: the window must open and stay open. Linux runners have no display.
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process publish-gui/turbozip-gui.exe -PassThru
+          $p = Start-Process publish-gui/zipflare-gui.exe -PassThru
           Start-Sleep -Seconds 5
           if ($p.HasExited) { throw "The GUI exited with code $($p.ExitCode)." }
           Stop-Process -Id $p.Id
@@ -71,7 +71,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shell-${{ matrix.rid }}
-          path: publish-shell/turbozip-shell.dll
+          path: publish-shell/zipflare-shell.dll
           if-no-files-found: error
       # The whole folder: the native libraries sit next to the executable.
       - uses: actions/upload-artifact@v4
@@ -97,16 +97,16 @@ jobs:
         with:
           name: cli-linux-x64
           path: artifacts/bin/linux-x64
-      - run: dotnet pack src/Turbozip.Client -c Release -p:TurbozipBinaries="$GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
+      - run: dotnet pack src/Zipflare.Client -c Release -p:ZipflareBinaries="$GITHUB_WORKSPACE/artifacts/bin" -o artifacts/nuget ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }}
         shell: bash
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net48 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+      - run: dotnet run --project tests/Zipflare.Client.Smoke -c Release -f net48 ${{ inputs.version && format('-p:ZipflareVersion={0}', inputs.version) || '' }}
         shell: bash
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+      - run: dotnet run --project tests/Zipflare.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:ZipflareVersion={0}', inputs.version) || '' }}
         shell: bash
       # A single-file application must still find the executable as a file next to it.
-      - run: dotnet publish tests/Turbozip.Client.Smoke -c Release -f net10.0 -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/single ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+      - run: dotnet publish tests/Zipflare.Client.Smoke -c Release -f net10.0 -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/single ${{ inputs.version && format('-p:ZipflareVersion={0}', inputs.version) || '' }}
         shell: bash
-      - run: artifacts/single/Turbozip.Client.Smoke.exe
+      - run: artifacts/single/Zipflare.Client.Smoke.exe
       - uses: actions/upload-artifact@v4
         with:
           name: nuget
@@ -126,5 +126,5 @@ jobs:
         with:
           name: nuget
           path: artifacts/nuget
-      - run: dotnet run --project tests/Turbozip.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:TurbozipVersion={0}', inputs.version) || '' }}
+      - run: dotnet run --project tests/Zipflare.Client.Smoke -c Release -f net10.0 ${{ inputs.version && format('-p:ZipflareVersion={0}', inputs.version) || '' }}
         shell: bash

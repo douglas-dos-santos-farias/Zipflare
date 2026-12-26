@@ -1,0 +1,347 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Zipflare.Gui.Controls"
+             x:Class="Zipflare.Gui.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <CornerRadius x:Key="ControlCornerRadius">9</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+      <x:Double x:Key="SliderTrackThemeHeight">6</x:Double>
+      <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+
+      <!-- Lines on a 24 by 24 grid, for controls:Icon. -->
+      <StreamGeometry x:Key="BackIcon">M15,5 L8,12 L15,19</StreamGeometry>
+      <StreamGeometry x:Key="FileIcon">M6,3 H14 L19,8 V21 H6 Z M14,3 V8 H19</StreamGeometry>
+      <StreamGeometry x:Key="FolderIcon">M3,5.5 H9 L11.5,8.5 H21 V19 H3 Z</StreamGeometry>
+      <StreamGeometry x:Key="CloseIcon">M7,7 L17,17 M17,7 L7,17</StreamGeometry>
+      <StreamGeometry x:Key="ArchiveIcon">M3.5,4.5 H20.5 V9 H3.5 Z M5,9 V20 H19 V9 M10,13 H14</StreamGeometry>
+      <StreamGeometry x:Key="ChevronIcon">M9.5,6 L15.5,12 L9.5,18</StreamGeometry>
+      <StreamGeometry x:Key="CheckIcon">M5,12.5 L10,17.5 L19,7.5</StreamGeometry>
+      <StreamGeometry x:Key="AlertIcon">M12,5 V13.5 M12,18 V18.1</StreamGeometry>
+      <StreamGeometry x:Key="LockIcon">M5.5,11 H18.5 V20.5 H5.5 Z M8,11 V8 A4,4 0 0 1 16,8 V11</StreamGeometry>
+
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="RampFrom">#0E9384</Color>
+          <Color x:Key="RampTo">#F2B51D</Color>
+          <Color x:Key="ErrorColor">#B3261E</Color>
+          <Color x:Key="QuietColor">#4F656A</Color>
+          <SolidColorBrush x:Key="GroundBrush" Color="#E8EFEE" />
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="FieldBrush" Color="#F5F9F8" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#EAF2F1" />
+          <SolidColorBrush x:Key="InkBrush" Color="#12262A" />
+          <SolidColorBrush x:Key="MutedBrush" Color="#4F656A" />
+          <SolidColorBrush x:Key="LineBrush" Color="#D5E0DF" />
+          <SolidColorBrush x:Key="FieldLineBrush" Color="#74898D" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#0B7268" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#095F57" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#074D46" />
+          <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SelectedBrush" Color="#D6EFEA" />
+          <SolidColorBrush x:Key="EmptyBlockBrush" Color="#DFE9E7" />
+          <SolidColorBrush x:Key="ButtonBrush" Color="#D3E0DE" />
+          <SolidColorBrush x:Key="ButtonHoverBrush" Color="#C6D6D3" />
+          <SolidColorBrush x:Key="ButtonPressedBrush" Color="#B8CAC7" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#7A4B00" />
+          <SolidColorBrush x:Key="ErrorBrush" Color="#B3261E" />
+          <!-- Fluent's own keys, so every state of its controls follows the palette. -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#D3E0DE" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#C6D6D3" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#B8CAC7" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#12262A" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#12262A" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#12262A" />
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#0B7268" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#095F57" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#074D46" />
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#F5F9F8" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#F5F9F8" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#F5F9F8" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#74898D" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4F656A" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#0B7268" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#4F656A" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#4F656A" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#4F656A" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#F5F9F8" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#EAF2F1" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#EAF2F1" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#74898D" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4F656A" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#4F656A" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#D5E0DF" />
+          <SolidColorBrush x:Key="SliderTrackFill" Color="#DFE9E7" />
+          <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#DFE9E7" />
+          <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#DFE9E7" />
+          <LinearGradientBrush x:Key="SliderTrackValueFill" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#0E9384" />
+            <GradientStop Offset="1" Color="#F2B51D" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SliderTrackValueFillPointerOver" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#0E9384" />
+            <GradientStop Offset="1" Color="#F2B51D" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SliderTrackValueFillPressed" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#0E9384" />
+            <GradientStop Offset="1" Color="#F2B51D" />
+          </LinearGradientBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="RampFrom">#1FB8A6</Color>
+          <Color x:Key="RampTo">#FFD05A</Color>
+          <Color x:Key="ErrorColor">#FF8E85</Color>
+          <Color x:Key="QuietColor">#97AEB2</Color>
+          <SolidColorBrush x:Key="GroundBrush" Color="#0D191D" />
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#14242A" />
+          <SolidColorBrush x:Key="FieldBrush" Color="#101E23" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#1A2D34" />
+          <SolidColorBrush x:Key="InkBrush" Color="#E6F1F0" />
+          <SolidColorBrush x:Key="MutedBrush" Color="#97AEB2" />
+          <SolidColorBrush x:Key="LineBrush" Color="#22373E" />
+          <SolidColorBrush x:Key="FieldLineBrush" Color="#5F7B82" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#3DD6C0" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#5CE3CF" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#2FBBA7" />
+          <SolidColorBrush x:Key="OnAccentBrush" Color="#06201D" />
+          <SolidColorBrush x:Key="SelectedBrush" Color="#1B4341" />
+          <SolidColorBrush x:Key="EmptyBlockBrush" Color="#1D3239" />
+          <SolidColorBrush x:Key="ButtonBrush" Color="#20353C" />
+          <SolidColorBrush x:Key="ButtonHoverBrush" Color="#294149" />
+          <SolidColorBrush x:Key="ButtonPressedBrush" Color="#1B2E35" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#F0B95A" />
+          <SolidColorBrush x:Key="ErrorBrush" Color="#FF8E85" />
+          <!-- Fluent's own keys, so every state of its controls follows the palette. -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#20353C" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#294149" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1B2E35" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#E6F1F0" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E6F1F0" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E6F1F0" />
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#3DD6C0" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5CE3CF" />
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#2FBBA7" />
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#06201D" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#06201D" />
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#06201D" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#101E23" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#101E23" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#101E23" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#5F7B82" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#97AEB2" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#3DD6C0" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#97AEB2" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#97AEB2" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#97AEB2" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#101E23" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1A2D34" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#1A2D34" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#5F7B82" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#97AEB2" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#97AEB2" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#14242A" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#22373E" />
+          <SolidColorBrush x:Key="SliderTrackFill" Color="#1D3239" />
+          <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#1D3239" />
+          <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#1D3239" />
+          <LinearGradientBrush x:Key="SliderTrackValueFill" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#1FB8A6" />
+            <GradientStop Offset="1" Color="#FFD05A" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SliderTrackValueFillPointerOver" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#1FB8A6" />
+            <GradientStop Offset="1" Color="#FFD05A" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="SliderTrackValueFillPressed" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#1FB8A6" />
+            <GradientStop Offset="1" Color="#FFD05A" />
+          </LinearGradientBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#0B7268" />
+        <ColorPaletteResources x:Key="Dark" Accent="#3DD6C0" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- Text -->
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="-0.3" />
+    </Style>
+    <!-- Digits of one width: figures that change do not shake. -->
+    <Style Selector="TextBlock.figure">
+      <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="Label">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <!-- Surfaces -->
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.dropping Border.drop">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Border.tile">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="Border.tile.folder">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
+    </Style>
+    <Style Selector="Border.badge.done">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource OnAccentBrush}" />
+    </Style>
+    <Style Selector="Border.badge.failed">
+      <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+
+    <!-- Controls -->
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.square">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.square.compact">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Margin" Value="8,1" />
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <!-- A light tint, so muted text stays readable on a selected row. -->
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    </Style>
+
+    <!-- The blocks -->
+    <Style Selector="controls|BlockGrid">
+      <Setter Property="From" Value="{DynamicResource RampFrom}" />
+      <Setter Property="To" Value="{DynamicResource RampTo}" />
+      <Setter Property="Empty" Value="{DynamicResource EmptyBlockBrush}" />
+    </Style>
+    <Style Selector="controls|BlockGrid.hero">
+      <Setter Property="Fraction" Value="0.52" />
+    </Style>
+    <Style Selector="Window.dropping controls|BlockGrid.hero">
+      <Setter Property="Fraction" Value="1" />
+    </Style>
+    <Style Selector="controls|BlockGrid.failed">
+      <Setter Property="From" Value="{DynamicResource ErrorColor}" />
+      <Setter Property="To" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="controls|BlockGrid.cancelled">
+      <Setter Property="From" Value="{DynamicResource QuietColor}" />
+      <Setter Property="To" Value="{DynamicResource QuietColor}" />
+    </Style>
+
+    <Style Selector="controls|Icon.chevron">
+      <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="controls|Icon.chevron.open">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <!-- Only where the system allows animation. -->
+    <Style Selector="ProgressBar.opening">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Background" Value="{DynamicResource EmptyBlockBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Window.motion ProgressBar.opening">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Window.motion controls|Icon.chevron">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </Application.Styles>
+</Application>

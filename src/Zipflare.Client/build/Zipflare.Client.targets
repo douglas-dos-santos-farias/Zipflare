@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)../buildTransitive/Zipflare.Client.targets" />
+</Project>

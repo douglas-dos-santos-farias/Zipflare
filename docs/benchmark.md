@@ -1,23 +1,23 @@
-# Benchmark: TurboZip × 7-Zip
+# Benchmark: Zipflare × 7-Zip
 
 Medido em 2026-12-23, com [`bench/benchmark.ps1`](../bench/benchmark.ps1), 1 rodada por ferramenta e por entrada.
 
-**Estes números não são do binário 0.1.0.** O TurboZip foi compilado na hora, em JIT (sem Native AOT), com o código
+**Estes números não são do binário 0.1.0.** O Zipflare foi compilado na hora, em JIT (sem Native AOT), com o código
 daquele dia. A release 0.1.0 publicada não foi medida.
 
 ## Ambiente
 
 - AMD Ryzen 5 5500, 6 núcleos / 12 threads; entrada, ZIP e arquivos extraídos no mesmo SSD.
-- 7-Zip 26.03 (x64), formato ZIP no nível padrão. TurboZip no nível padrão (6).
+- 7-Zip 26.03 (x64), formato ZIP no nível padrão. Zipflare no nível padrão (6).
 - Entradas preparadas com [`bench/get-tpch.ps1`](../bench/get-tpch.ps1): TPC-H SF30 em SQLite e TPC-H SF300 em DuckDB.
 
 ## Resultados
 
 | Entrada | Ferramenta | Comprimir (s) | Comprimir (MB/s) | Extrair (s) | ZIP (% do original) | Pico de memória (MB) |
 |---|---|---:|---:|---:|---:|---:|
-| SQLite SF30 (32,2 GB) | TurboZip | 85,4 | 386 | 172,7 | 35,99 | 195 |
+| SQLite SF30 (32,2 GB) | Zipflare | 85,4 | 386 | 172,7 | 35,99 | 195 |
 | | 7-Zip | 3519,7 | 9 | 200,5 | 33,69 | 22 |
-| DuckDB SF300 (77,8 GB) | TurboZip | 394,8 | 202 | 437,8 | 74,14 | 253 |
+| DuckDB SF300 (77,8 GB) | Zipflare | 394,8 | 202 | 437,8 | 74,14 | 253 |
 | | 7-Zip | 3732,2 | 21 | 537,2 | 71,54 | 22 |
 
 Cada arquivo extraído teve o hash conferido contra o original.

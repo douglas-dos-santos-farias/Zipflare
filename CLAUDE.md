@@ -1,6 +1,6 @@
 ## UI/UX Design Standards
 
-Applies to `src/Turbozip.Gui`, an Avalonia desktop app for Windows and Linux (MVVM, compiled bindings, Native AOT). There is no web or mobile version. When changing the interface, act as a senior product designer and desktop engineer.
+Applies to `src/Zipflare.Gui`, an Avalonia desktop app for Windows and Linux (MVVM, compiled bindings, Native AOT). There is no web or mobile version. When changing the interface, act as a senior product designer and desktop engineer.
 
 ### Design system
 - Reuse what `App.axaml` defines: the theme brushes (via `DynamicResource`) and the shared styles (`panel`, `tile`, `muted`, `error`, `heading`, `figure`, `accent`, `ghost`, `square`). No hard-coded colors in views.
@@ -32,7 +32,7 @@ Applies to `src/Turbozip.Gui`, an Avalonia desktop app for Windows and Linux (MV
 - Short (under 200 ms) except for the block grid. Everything stops when `Motion.IsEnabled` is false.
 
 ### Quality assurance
-- Test view models with xunit and views with `Avalonia.Headless.XUnit`, in `tests/Turbozip.Gui.Tests`.
+- Test view models with xunit and views with `Avalonia.Headless.XUnit`, in `tests/Zipflare.Gui.Tests`.
 - Look at the rendered screens in both themes, and at the minimum window size, before calling the work done.
 - A compile or test run is not a visual check: a clipped button passes both.
 - AOT publish is validated in CI (avoid reflection-based bindings and libraries).
