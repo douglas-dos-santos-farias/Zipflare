@@ -40,6 +40,7 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 
 - Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
 - Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
+- A janela também aceita pedidos na linha de comando, os mesmos do menu de contexto: `turbozip-gui <caminhos...>`, `--extract <zip>`, `--extract-here <zip>`, `--extract-to <zip>`, `--add <lista>` e `--compress <lista> <saída.zip>`. A lista é um arquivo UTF-8 com um caminho por linha.
 - Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Turbozip/releases).
 
 ## Pacote NuGet
@@ -63,6 +64,12 @@ Baixe da [última release](https://github.com/douglas-dos-santos-farias/Turbozip
 O instalador traz a interface gráfica e o comando `turbozip`, disponível em qualquer terminal. No Windows, pede administrador, cria atalhos no menu Iniciar e na área de trabalho e inclui o comando no PATH do sistema: reabra os terminais que já estavam abertos. No Linux, a janela aparece no menu de aplicativos.
 
 **"O Windows protegeu o computador":** o aviso aparece porque o instalador não tem assinatura digital. Confira o SHA-256 como abaixo e escolha "Mais informações" > "Executar assim mesmo".
+
+### Menu de contexto e arquivos `.zip`
+
+No Windows, o clique com o botão direito em arquivos e pastas traz o submenu **TurboZip**: compactar, abrir e extrair. No Windows 11 ele fica em "Mostrar mais opções" (ou Shift+F10). A opção pode ser desmarcada na instalação.
+
+O instalador não muda o programa que abre os `.zip`. Para usar o TurboZip, clique em "Make default for .zip" na tela inicial: no Windows, isso abre as Configurações, onde você confirma a escolha; no Linux, a troca é imediata (precisa do `xdg-utils`).
 
 ### Sem instalar
 
@@ -135,8 +142,10 @@ Com `--password-stdin` (em UTF-8), a primeira linha é a senha, vazia se não ho
 dotnet build -c Release
 dotnet test -c Release
 dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o publish   # ou linux-x64
+installer/build-shell.ps1 -Out artifacts/shell -Test               # menu de contexto, só no Windows
 ```
 
+- O menu de contexto precisa das ferramentas de build do Visual C++ (Build Tools do Visual Studio, "Desenvolvimento para desktop com C++"). O teste não altera o registro da máquina.
 - Os testes de integração precisam do 7-Zip: defina `TURBOZIP_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
 - `TURBOZIP_EXE` faz os testes da CLI rodarem contra um executável publicado.
 - `TURBOZIP_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).

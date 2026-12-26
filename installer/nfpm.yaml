@@ -58,6 +58,7 @@ overrides:
       - libxrandr2
     recommends:
       - libgl1
+      - xdg-utils
   rpm:
     # By library: the names of the packages change between distributions.
     depends:
@@ -70,3 +71,6 @@ overrides:
       - libXext.so.6()(64bit)
       - libXi.so.6()(64bit)
       - libXrandr.so.2()(64bit)
+    # To become the default for .zip.
+    recommends:
+      - xdg-utils

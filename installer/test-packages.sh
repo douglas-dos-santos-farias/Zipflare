@@ -6,6 +6,13 @@ set -euo pipefail
 inside() {
     local version=$1 lib icu_before missing=0
     has() { ldconfig -p | grep -F "$1" > /dev/null; }
+    # Someone who already chose another program for .zip.
+    useradd -m someone
+    mkdir -p /home/someone/.config
+    printf '[Default Applications]\napplication/zip=other.desktop\n' > /home/someone/.config/mimeapps.list
+    chown -R someone /home/someone
+    mkdir -p /usr/share/applications
+    printf '[Desktop Entry]\nType=Application\nName=Other\nExec=other %%F\nMimeType=application/zip;\n' > /usr/share/applications/other.desktop
     icu_before=$(ldconfig -p | grep -c libicuuc || true)
 
     if command -v apt-get > /dev/null; then
@@ -15,7 +22,7 @@ inside() {
         remove() { apt-get remove -y -qq turbozip > /dev/null; }
         apt-get update -qq
         install /packages/*.deb
-        display=(xvfb xauth desktop-file-utils)
+        display=(xvfb xauth desktop-file-utils xdg-utils)
 
         # 1.0.0-rc.1 must be older than 1.0.0, or the final version would not be an upgrade.
         if [[ $version == *-* ]]; then
@@ -26,7 +33,7 @@ inside() {
         install() { dnf install -y -q "$@" > /dev/null; }
         remove() { dnf remove -y -q turbozip > /dev/null; }
         install /packages/*.rpm
-        display=(xorg-x11-server-Xvfb desktop-file-utils)
+        display=(xorg-x11-server-Xvfb desktop-file-utils xdg-utils)
     fi
     echo 'ok: installs'
 
@@ -45,9 +52,17 @@ inside() {
     desktop-file-validate /usr/share/applications/turbozip.desktop
     echo 'ok: the menu entry is valid'
 
+    default() { su someone -c 'xdg-mime query default application/zip'; }
+    [[ $(default) == other.desktop ]] || { echo "the default changed to: $(default)"; return 1; }
+    su someone -c 'xdg-mime default turbozip.desktop application/zip'
+    [[ $(default) == turbozip.desktop ]] || { echo "the default is: $(default)"; return 1; }
+    echo 'ok: the default for .zip only changes when asked'
+
+    turbozip compress /usr/share/applications/turbozip.desktop -o /tmp/a.zip > /dev/null
+
     # 124: still open when the time was up.
     local code=0
-    xvfb-run -a timeout 8 turbozip-gui || code=$?
+    xvfb-run -a timeout 8 turbozip-gui /tmp/a.zip || code=$?
     ((code == 124)) || { echo "the window exited with code $code"; return 1; }
     echo 'ok: the window opens and stays open'
 
