@@ -139,6 +139,7 @@ O Windows 10 e o 11 reservam a escolha do padrão à pessoa: o instalador associ
 - A DLL do menu é compilada no CI do Windows e só entra no `setup.exe`: o `.zip` atual não muda.
 - **Ordem:** dois PRs, primeiro os instaladores; depois os argumentos da GUI, o menu e a associação, que dependem deles, nos dois sistemas.
 - Um job no Windows gera e testa o `setup.exe`; um no Linux gera e testa os pacotes. O job `release` depende dos dois e inclui os arquivos em `dist/` e no `SHA256SUMS`.
+- O `setup.exe` e a DLL também podem ser gerados na máquina de quem desenvolve, com os mesmos arquivos do CI. Requisitos: Visual Studio Build Tools com a carga de trabalho C++ e Inno Setup 6. Os pacotes Linux são gerados com Docker. O README traz os comandos.
 - O workflow de release também roda, sem publicar, em PRs que mudem `installer/`.
 - O nfpm é baixado em versão fixa e conferido por SHA-256.
 - Versões com sufixo (`1.0.0-rc.1`) devem funcionar nos três formatos e ordenar antes da versão final nos pacotes Linux.
