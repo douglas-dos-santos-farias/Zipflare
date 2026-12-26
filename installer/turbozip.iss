@@ -64,18 +64,17 @@ Type: files; Name: "{app}\turbozip-shell.*.old"
 Root: HKLM; Subkey: "Software\Classes\CLSID\{#MenuClass}"; ValueType: string; ValueData: "TurboZip"; Flags: uninsdeletekey; Tasks: contextmenu
 Root: HKLM; Subkey: "Software\Classes\CLSID\{#MenuClass}\InprocServer32"; ValueType: string; ValueData: "{app}\turbozip-shell.dll"; Tasks: contextmenu
 Root: HKLM; Subkey: "Software\Classes\CLSID\{#MenuClass}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Tasks: contextmenu
-#sub MenuVerb
-Root: HKLM; Subkey: "Software\Classes\{#Target}\shell\TurboZip"; ValueType: string; ValueName: "MUIVerb"; ValueData: "TurboZip"; Flags: uninsdeletekey; Tasks: contextmenu
-Root: HKLM; Subkey: "Software\Classes\{#Target}\shell\TurboZip"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\turbozip-gui.exe,0"; Tasks: contextmenu
-Root: HKLM; Subkey: "Software\Classes\{#Target}\shell\TurboZip"; ValueType: string; ValueName: "ExplorerCommandHandler"; ValueData: "{#MenuClass}"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\*\shell\TurboZip"; ValueType: string; ValueName: "MUIVerb"; ValueData: "TurboZip"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\*\shell\TurboZip"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\turbozip-gui.exe,0"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\*\shell\TurboZip"; ValueType: string; ValueName: "ExplorerCommandHandler"; ValueData: "{#MenuClass}"; Tasks: contextmenu
 ; Without it Windows hides the entry when more than 15 files are selected.
-Root: HKLM; Subkey: "Software\Classes\{#Target}\shell\TurboZip"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: contextmenu
-Root: HKLM; Subkey: "Software\Classes\{#Target}\shell\TurboZip"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
-#endsub
-#define Target "*"
-#expr MenuVerb
-#define Target "Directory"
-#expr MenuVerb
+Root: HKLM; Subkey: "Software\Classes\*\shell\TurboZip"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\*\shell\TurboZip"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
+Root: HKLM; Subkey: "Software\Classes\Directory\shell\TurboZip"; ValueType: string; ValueName: "MUIVerb"; ValueData: "TurboZip"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\Directory\shell\TurboZip"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\turbozip-gui.exe,0"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\Directory\shell\TurboZip"; ValueType: string; ValueName: "ExplorerCommandHandler"; ValueData: "{#MenuClass}"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\Directory\shell\TurboZip"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: contextmenu
+Root: HKLM; Subkey: "Software\Classes\Directory\shell\TurboZip"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
 Root: HKLM; Subkey: "Software\Classes\CLSID\{#MenuClass}"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
 
 ; What TurboZip offers to do with a .zip. What opens it now is left alone: Windows gives that choice to the user.
