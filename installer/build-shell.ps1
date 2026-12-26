@@ -39,7 +39,7 @@ if ($Test) {
 
     # For an administrator, Windows only takes the class of a menu from the registry of the machine.
     $class = $null
-    if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')) {
+    if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         if (-not $env:CI) { throw 'Run the tests without administrator rights: with them, they would have to change the registry of this machine.' }
         $class = 'HKLM:\SOFTWARE\Classes\CLSID\{B9C5E1A7-2F64-4D3B-8E0A-61D7C3F4A925}'
         New-Item -Force "$class\InprocServer32" -Value "$bin\turbozip-shell.dll" | Out-Null
