@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Installs, runs and removes the packages in clean containers, all at once.
+#   installer/test-packages.sh <folder with one .deb and one .rpm> <version>
+set -euo pipefail
+
+inside() {
+    local version=$1 lib icu_before missing=0
+    has() { ldconfig -p | grep -F "$1" > /dev/null; }
+    icu_before=$(ldconfig -p | grep -c libicuuc || true)
+
+    if command -v apt-get > /dev/null; then
+        export DEBIAN_FRONTEND=noninteractive
+        install() { apt-get install -y -qq "$@" > /dev/null; }
+        remove() { apt-get remove -y -qq turbozip > /dev/null; }
+        apt-get update -qq
+        install /packages/*.deb
+        display=(xvfb xauth desktop-file-utils)
+
+        # 1.0.0-rc.1 must be older than 1.0.0, or the final version would not be an upgrade.
+        if [[ $version == *-* ]]; then
+            dpkg --compare-versions "$(dpkg-query -W -f '${Version}' turbozip)" lt "${version%%-*}"
+            echo "ok: older than ${version%%-*}"
+        fi
+    else
+        install() { dnf install -y -q "$@" > /dev/null; }
+        remove() { dnf remove -y -q turbozip > /dev/null; }
+        install /packages/*.rpm
+        display=(xorg-x11-server-Xvfb desktop-file-utils)
+    fi
+    echo 'ok: installs'
+
+    [[ $(turbozip --version) == "$version"* ]]
+    echo "ok: turbozip --version says $version"
+
+    # Before the virtual display, which would bring the same libraries and hide a forgotten one.
+    for lib in libX11.so.6 libICE.so.6 libSM.so.6 libXext.so.6 libXi.so.6 libXrandr.so.2 libXcursor.so.1 libfontconfig.so.1; do
+        has "$lib" || { echo "missing: $lib"; missing=1; }
+    done
+    ((missing == 0))
+    if ((icu_before == 0)) && has libicuuc; then echo 'unexpected: ICU'; return 1; fi
+    echo 'ok: the package brings what the window loads, and no ICU'
+
+    install "${display[@]}"
+    desktop-file-validate /usr/share/applications/turbozip.desktop
+    echo 'ok: the menu entry is valid'
+
+    # 124: still open when the time was up.
+    local code=0
+    xvfb-run -a timeout 8 turbozip-gui || code=$?
+    ((code == 124)) || { echo "the window exited with code $code"; return 1; }
+    echo 'ok: the window opens and stays open'
+
+    remove
+    local path
+    for path in /usr/bin/turbozip /usr/bin/turbozip-gui /usr/lib/turbozip /usr/share/applications/turbozip.desktop; do
+        [[ ! -e $path && ! -L $path ]] || { echo "left behind: $path"; return 1; }
+    done
+    echo 'ok: nothing is left'
+}
+
+if [[ ${1:-} == --inside ]]; then
+    inside "$2"
+    exit
+fi
+
+packages=$(realpath "$1")
+version=$2
+script=$(realpath "$0")
+logs=$(mktemp -d)
+declare -A running
+for image in ubuntu:22.04 debian:12 fedora:latest rockylinux:9; do
+    docker run --rm -v "$packages:/packages:ro" -v "$script:/test.sh:ro" "$image" bash /test.sh --inside "$version" > "$logs/$image" 2>&1 &
+    running[$image]=$!
+done
+
+failed=0
+for image in "${!running[@]}"; do
+    result=passed
+    wait "${running[$image]}" || { result=FAILED; failed=1; }
+    echo "== $image: $result"
+    cat "$logs/$image"
+done
+exit "$failed"

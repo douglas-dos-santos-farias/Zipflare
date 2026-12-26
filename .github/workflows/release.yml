@@ -57,8 +57,38 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  release:
+  packages:
     needs: [version, ci]
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+      CLI_DIR: in/cli-linux-x64
+      GUI_DIR: in/gui-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-linux-x64'
+          path: in
+      - name: Install nfpm
+        run: |
+          curl -fsSLo nfpm.deb https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_amd64.deb
+          echo "e0bdebb4da741c4aa36a807543769fef350f0c9c444e4838b57477162af75456  nfpm.deb" | sha256sum -c
+          sudo dpkg -i nfpm.deb
+      - run: |
+          mkdir dist
+          for format in deb rpm; do
+            nfpm package -f installer/nfpm.yaml -p "$format" -t "dist/turbozip-$VERSION-linux-x64.$format"
+          done
+      - run: bash installer/test-packages.sh dist "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: [version, ci, setup, packages]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -84,8 +114,9 @@ jobs:
           (cd in/gui-win-x64 && zip -r "../../dist/turbozip-gui-$VERSION-win-x64.zip" .)
           tar -czf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" -C in/cli-linux-x64 .
           tar -czf "dist/turbozip-gui-$VERSION-linux-x64.tar.gz" -C in/gui-linux-x64 .
-          cp in/nuget/*.nupkg dist/
+          cp in/nuget/*.nupkg in/setup/*.exe in/packages/*.deb in/packages/*.rpm dist/
           (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          [[ $(ls dist | wc -l) == 9 ]] || { echo 'Expected 8 files and SHA256SUMS'; exit 1; }
           tar -tvzf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" | grep -E '^-rwx.* \./turbozip$'
       - uses: actions/upload-artifact@v4
         with:

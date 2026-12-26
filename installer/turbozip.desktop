@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TurboZip
+Comment=Compress and extract ZIP files
+Exec=turbozip-gui
+Icon=turbozip
+Terminal=false
+Categories=Utility;Archiving;Compression;

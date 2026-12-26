@@ -1,0 +1,65 @@
+# VERSION, CLI_DIR and GUI_DIR come from the environment. Run it from the root of the repository.
+name: turbozip
+arch: amd64
+version: ${VERSION}
+version_schema: semver
+section: utils
+maintainer: TurboZip maintainers
+description: Parallel ZIP compressor for large files, with a window and a command line.
+homepage: https://github.com/douglas-dos-santos-farias/Turbozip
+license: MIT
+
+contents:
+  # The modes are explicit: the execute bit is lost on the way through the build artifacts.
+  - src: ${CLI_DIR}/turbozip
+    dst: /usr/bin/turbozip
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ${GUI_DIR}/turbozip-gui
+    dst: /usr/lib/turbozip/turbozip-gui
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ${GUI_DIR}/*.so
+    dst: /usr/lib/turbozip/
+    expand: true
+    file_info: { mode: 0644 }
+  - src: /usr/lib/turbozip/turbozip-gui
+    dst: /usr/bin/turbozip-gui
+    type: symlink
+  - src: installer/turbozip.desktop
+    dst: /usr/share/applications/turbozip.desktop
+    file_info: { mode: 0644 }
+  - src: installer/turbozip.png
+    dst: /usr/share/icons/hicolor/256x256/apps/turbozip.png
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/doc/turbozip/copyright
+    file_info: { mode: 0644 }
+
+# The window loads these by name when it starts: no tool would find them in the executable.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.34)
+      - libfontconfig1
+      - libice6
+      - libsm6
+      - libx11-6
+      - libxcursor1
+      - libxext6
+      - libxi6
+      - libxrandr2
+    recommends:
+      - libgl1
+  rpm:
+    # By library: the names of the packages change between distributions.
+    depends:
+      - libc.so.6(GLIBC_2.34)(64bit)
+      - libfontconfig.so.1()(64bit)
+      - libICE.so.6()(64bit)
+      - libSM.so.6()(64bit)
+      - libX11.so.6()(64bit)
+      - libXcursor.so.1()(64bit)
+      - libXext.so.6()(64bit)
+      - libXi.so.6()(64bit)
+      - libXrandr.so.2()(64bit)
