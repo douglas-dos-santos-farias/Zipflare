@@ -15,10 +15,10 @@ public partial class MainWindow : Window
     {
     }
 
-    public MainWindow(StartRequest request)
+    public MainWindow(StartRequest request, IDefaultApp? defaultApp = null)
     {
         InitializeComponent();
-        DataContext = new MainViewModel(Engine.Create(), new WindowDialogs(this));
+        DataContext = new MainViewModel(Engine.Create(), new WindowDialogs(this), defaultApp ?? new DefaultApp());
         Classes.Set("motion", Motion.IsEnabled);
         Pages.PageTransition = Motion.IsEnabled ? new CrossFade(TimeSpan.FromMilliseconds(180)) : null;
         AddHandler(DragDrop.DragOverEvent, (_, e) =>

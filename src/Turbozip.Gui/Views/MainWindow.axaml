@@ -11,6 +11,9 @@
   <DockPanel>
     <TextBlock DockPanel.Dock="Bottom" Classes="error" Margin="24,0,24,12" Text="{Binding ErrorMessage}"
                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock Name="Notice" DockPanel.Dock="Bottom" Margin="24,0,24,12" Text="{Binding Notice}" TextWrapping="Wrap"
+               IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+               AutomationProperties.LiveSetting="Polite" />
     <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="24,0,24,14"
                 IsVisible="{Binding Opening, Converter={x:Static ObjectConverters.IsNotNull}}">
       <TextBlock Name="Opening" Classes="muted" Text="{Binding Opening}" TextTrimming="CharacterEllipsis"

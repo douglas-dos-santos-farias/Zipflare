@@ -29,6 +29,9 @@
                 <TextBlock Text="Open archive" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
+            <Button Name="MakeDefault" Classes="ghost" Content="Make default for .zip"
+                    IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CanMakeDefault}"
+                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MakeDefaultCommand}" />
         </WrapPanel>
       </StackPanel>
       <controls:BlockGrid Classes="hero" Cell="22" Gap="6" Gathers="True" FollowsPointer="True" AutomationProperties.AccessibilityView="Raw" />
