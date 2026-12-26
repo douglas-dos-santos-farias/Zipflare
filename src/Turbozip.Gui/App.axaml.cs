@@ -12,7 +12,7 @@ public partial class App : Avalonia.Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+            desktop.MainWindow = new MainWindow(StartRequest.Parse(desktop.Args ?? []));
 
         base.OnFrameworkInitializationCompleted();
     }

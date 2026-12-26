@@ -10,7 +10,12 @@ namespace Turbozip.Gui.Views;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    // For the designer, which wants a constructor without parameters.
+    public MainWindow() : this(StartRequest.Nothing)
+    {
+    }
+
+    public MainWindow(StartRequest request)
     {
         InitializeComponent();
         DataContext = new MainViewModel(Engine.Create(), new WindowDialogs(this));
@@ -26,10 +31,15 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => Classes.Set("dropping", false));
         AddHandler(DragDrop.DropEvent, OnDrop);
 
+        // Not before: the request may need to ask something, and a dialog needs its window.
+        Opened += (_, _) => Start(request);
+
         // Commands and event handlers end up here when they throw: show it instead of ending the process.
         Dispatcher.UIThread.UnhandledException += OnUnhandled;
         Closed += (_, _) => Dispatcher.UIThread.UnhandledException -= OnUnhandled;
     }
+
+    private async void Start(StartRequest request) => await ViewModel.StartAsync(request);
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {

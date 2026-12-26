@@ -67,6 +67,64 @@ public sealed partial class MainViewModel : ObservableObject
             Compress(paths);
     }
 
+    /// <summary>Does what the window was opened for, with the same pages as by hand.</summary>
+    public async Task StartAsync(StartRequest request)
+    {
+        if (request.Error is not null)
+        {
+            ErrorMessage = request.Error;
+            return;
+        }
+
+        var paths = request.Paths.Where(Path.Exists).ToList();
+        if (paths.Count > 0)
+            await StartAsync(request, paths);
+
+        // Last: a new page clears the message.
+        if (request.Paths.FirstOrDefault(p => !Path.Exists(p)) is { } missing)
+        {
+            var others = request.Paths.Count - paths.Count - 1;
+            ErrorMessage = others == 0 ? $"{missing} was not found." : $"{missing} and {others} more were not found.";
+        }
+    }
+
+    private async Task StartAsync(StartRequest request, List<string> paths)
+    {
+        switch (request.Action)
+        {
+            case StartAction.Open:
+                await OpenPathsAsync(paths);
+                return;
+
+            case StartAction.Add or StartAction.Compress:
+                Compress(paths);
+                if (request.Output is not null && Page is CompressViewModel compress)
+                {
+                    compress.Output = request.Output;
+                    await compress.CompressCommand.ExecuteAsync(null);
+                }
+
+                return;
+        }
+
+        await OpenAsync(ArchiveOf(paths[0]) ?? paths[0]);
+        if (Page is not ArchiveViewModel archive)
+            return;
+
+        if (request.Action == StartAction.ExtractHere)
+        {
+            archive.Destination = Path.GetDirectoryName(paths[0])!;
+        }
+        else if (request.Action == StartAction.Extract)
+        {
+            if (await _dialogs.PickDestinationAsync() is not { } picked)
+                return;
+            archive.Destination = picked;
+        }
+
+        await archive.ExtractAllCommand.ExecuteAsync(null);
+    }
+
     public async Task CancelAndWaitAsync()
     {
         if (_running is { IsRunning: true } operation)
