@@ -10,6 +10,13 @@ homepage: https://github.com/douglas-dos-santos-farias/Turbozip
 license: MIT
 
 contents:
+  # Listed so that removing the rpm removes them too.
+  - dst: /usr/lib/turbozip
+    type: dir
+    file_info: { mode: 0755 }
+  - dst: /usr/share/doc/turbozip
+    type: dir
+    file_info: { mode: 0755 }
   # The modes are explicit: the execute bit is lost on the way through the build artifacts.
   - src: ${CLI_DIR}/turbozip
     dst: /usr/bin/turbozip

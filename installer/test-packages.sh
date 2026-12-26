@@ -10,7 +10,8 @@ inside() {
 
     if command -v apt-get > /dev/null; then
         export DEBIAN_FRONTEND=noninteractive
-        install() { apt-get install -y -qq "$@" > /dev/null; }
+        # What is required must be enough: the recommended packages also bring ICU.
+        install() { apt-get install -y -qq --no-install-recommends "$@" > /dev/null; }
         remove() { apt-get remove -y -qq turbozip > /dev/null; }
         apt-get update -qq
         install /packages/*.deb
@@ -52,7 +53,7 @@ inside() {
 
     remove
     local path
-    for path in /usr/bin/turbozip /usr/bin/turbozip-gui /usr/lib/turbozip /usr/share/applications/turbozip.desktop; do
+    for path in /usr/bin/turbozip /usr/bin/turbozip-gui /usr/lib/turbozip /usr/share/doc/turbozip /usr/share/applications/turbozip.desktop; do
         [[ ! -e $path && ! -L $path ]] || { echo "left behind: $path"; return 1; }
     done
     echo 'ok: nothing is left'
@@ -66,6 +67,12 @@ fi
 packages=$(realpath "$1")
 version=$2
 script=$(realpath "$0")
+# Git Bash on Windows: give Docker Windows paths, and leave those of the container alone.
+if command -v cygpath > /dev/null; then
+    packages=$(cygpath -m "$packages")
+    script=$(cygpath -m "$script")
+    export MSYS_NO_PATHCONV=1
+fi
 logs=$(mktemp -d)
 declare -A running
 for image in ubuntu:22.04 debian:12 fedora:latest rockylinux:9; do

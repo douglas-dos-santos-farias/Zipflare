@@ -20,8 +20,9 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
-; An open window may be in the middle of a compression: the user closes it.
+; An open window or a running command may be in the middle of a compression: the user closes it, never Setup.
 AppMutex=TurboZip.Gui
+CloseApplications=no
 ShowLanguageDialog=no
 LicenseFile=..\LICENSE
 SetupIconFile=..\src\Turbozip.Gui\Assets\turbozip.ico
@@ -37,9 +38,10 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "{#GuiDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs
 ; On its own folder: the PATH must not show the libraries of the window to other programs.
+; First: if the command is running, giving up here leaves the installed version whole.
 Source: "{#CliDir}\turbozip.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "{#GuiDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -80,6 +82,7 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usPostUninstall then
+  // Before Windows is told that the environment changed.
+  if CurUninstallStep = usUninstall then
     UpdatePath(False);
 end;

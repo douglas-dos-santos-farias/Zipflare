@@ -158,12 +158,11 @@ dotnet publish src/Turbozip.Gui -c Release -r win-x64 -o artifacts/gui
 installer/build-setup.ps1 -Version 0.0.0-dev -Cli artifacts/cli -Gui artifacts/gui -Out artifacts/setup
 ```
 
-Os pacotes Linux precisam do Docker e dos executáveis Linux, que podem vir de uma execução do CI. No Bash:
+Os pacotes Linux precisam do Docker e dos executáveis Linux, que podem vir de uma execução do CI. No PowerShell:
 
 ```
 gh run download <id> -p '*-linux-x64' -D artifacts/linux
-docker run --rm -v "$PWD:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 \
-  goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/turbozip.deb   # ou rpm
+docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/turbozip.deb   # ou rpm
 ```
 
 `installer/test-setup.ps1` e `installer/test-packages.sh` instalam, usam e removem de verdade. O primeiro altera o PATH da máquina durante o teste e, fora do CI, só roda com `-Force`.

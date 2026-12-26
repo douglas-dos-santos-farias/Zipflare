@@ -47,7 +47,7 @@ function Uninstall { Invoke-Silent "$app\unins000.exe" }
 Assert (-not (Test-Path $app)) 'TurboZip is not installed yet'
 $original = Get-RawPath
 $originalKind = $environment.GetValueKind('Path')
-$window = $null
+$window = $command = $null
 try {
     $before = $original.TrimEnd(';') + ';%SystemRoot%\TurbozipTest;'
     Set-RawPath $before
@@ -72,6 +72,18 @@ try {
     Stop-Process -Id $window.Id
     $window.WaitForExit()
 
+    # Encrypting with the password still to come: it waits for as long as its input stays open.
+    $start = [Diagnostics.ProcessStartInfo]::new("$bin\turbozip.exe", "compress `"$env:WINDIR\win.ini`" -o `"$env:TEMP\turbozip-test.zip`" --encrypt --password-stdin")
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $command = [Diagnostics.Process]::Start($start)
+    Start-Sleep -Seconds 1
+    Assert (-not $command.HasExited) 'the command is running'
+    Assert ((Install) -ne 0) 'an upgrade is refused while the command is running'
+    Assert (-not $command.HasExited) 'the refused upgrade left the command alone'
+    $command.Kill()
+    $command.WaitForExit()
+
     $other = $before + 'c:\program files\turbozip\BIN\;'
     Set-RawPath $other
     Assert ((Install) -eq 0) 'installs over itself'
@@ -92,6 +104,6 @@ try {
     Assert-Path $before 'the PATH is what it was, without a trailing separator'
 }
 finally {
-    if ($window -and -not $window.HasExited) { Stop-Process -Id $window.Id }
+    foreach ($process in $window, $command) { if ($process -and -not $process.HasExited) { $process.Kill() } }
     $environment.SetValue('Path', $original, $originalKind)
 }
