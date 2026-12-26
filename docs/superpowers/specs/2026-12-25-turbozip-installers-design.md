@@ -154,7 +154,7 @@ O Windows 10 e o 11 reservam a escolha do padrão à pessoa: o instalador associ
 
 ## 9. Documentação
 
-O README passa a recomendar os instaladores, com os comandos `apt install ./...` e `dnf install ./...`, e explica o aviso do Windows para programas sem assinatura onde fica o menu no Windows 11 e como tornar o TurboZip o padrão.
+O README passa a recomendar os instaladores, com os comandos `apt install ./...` e `dnf install ./...`, e explica o aviso do Windows para programas sem assinatura, onde fica o menu no Windows 11 e como tornar o TurboZip o padrão.
 
 ## 10. Pendência do usuário
 
