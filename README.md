@@ -176,4 +176,4 @@ docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/l
 
 `installer/test-setup.ps1` e `installer/test-packages.sh` instalam, usam e removem de verdade. O primeiro altera o PATH da máquina durante o teste e, fora do CI, só roda com `-Force`.
 
-Licença: MIT.
+Licença: MIT. Os componentes de terceiros distribuídos com o programa estão em [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt); ao mudar a versão de um pacote, restaure e rode `installer/build-notices.ps1`.
