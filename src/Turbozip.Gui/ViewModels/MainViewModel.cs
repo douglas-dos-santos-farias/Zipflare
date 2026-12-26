@@ -13,15 +13,17 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly Engine _engine;
     private readonly IDialogs _dialogs;
+    private readonly IDefaultApp? _defaultApp;
     private OperationViewModel? _running;
 
     // The archive being read, until its page is there or the user has moved on.
     private object? _reading;
 
-    public MainViewModel(Engine engine, IDialogs dialogs)
+    public MainViewModel(Engine engine, IDialogs dialogs, IDefaultApp? defaultApp = null)
     {
         _engine = engine;
         _dialogs = dialogs;
+        _defaultApp = defaultApp;
     }
 
     [ObservableProperty]
@@ -30,6 +32,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    /// <summary>What an action outside the pages did.</summary>
+    [ObservableProperty]
+    public partial string? Notice { get; private set; }
+
+    public bool CanMakeDefault => _defaultApp is { IsAvailable: true };
 
     /// <summary>What is being opened, when it takes long enough to be worth saying.</summary>
     [ObservableProperty]
@@ -67,6 +75,64 @@ public sealed partial class MainViewModel : ObservableObject
             Compress(paths);
     }
 
+    /// <summary>Does what the window was opened for, with the same pages as by hand.</summary>
+    public async Task StartAsync(StartRequest request)
+    {
+        if (request.Error is not null)
+        {
+            ErrorMessage = request.Error;
+            return;
+        }
+
+        var paths = request.Paths.Where(Path.Exists).ToList();
+        if (paths.Count > 0)
+            await StartAsync(request, paths);
+
+        // Last: a new page clears the message.
+        if (request.Paths.FirstOrDefault(p => !Path.Exists(p)) is { } missing)
+        {
+            var others = request.Paths.Count - paths.Count - 1;
+            ErrorMessage = others == 0 ? $"{missing} was not found." : $"{missing} and {others} more were not found.";
+        }
+    }
+
+    private async Task StartAsync(StartRequest request, List<string> paths)
+    {
+        switch (request.Action)
+        {
+            case StartAction.Open:
+                await OpenPathsAsync(paths);
+                return;
+
+            case StartAction.Add or StartAction.Compress:
+                Compress(paths);
+                if (request.Output is not null && Page is CompressViewModel compress)
+                {
+                    compress.Output = request.Output;
+                    await compress.CompressCommand.ExecuteAsync(null);
+                }
+
+                return;
+        }
+
+        await OpenAsync(ArchiveOf(paths[0]) ?? paths[0]);
+        if (Page is not ArchiveViewModel archive)
+            return;
+
+        if (request.Action == StartAction.ExtractHere)
+        {
+            archive.Destination = Path.GetDirectoryName(paths[0])!;
+        }
+        else if (request.Action == StartAction.Extract)
+        {
+            if (await _dialogs.PickDestinationAsync() is not { } picked)
+                return;
+            archive.Destination = picked;
+        }
+
+        await archive.ExtractAllCommand.ExecuteAsync(null);
+    }
+
     public async Task CancelAndWaitAsync()
     {
         if (_running is { IsRunning: true } operation)
@@ -89,12 +155,26 @@ public sealed partial class MainViewModel : ObservableObject
             await OpenAsync(ArchiveOf(path) ?? path);
     }
 
+    [RelayCommand(CanExecute = nameof(CanMakeDefault))]
+    private async Task MakeDefault()
+    {
+        ErrorMessage = Notice = null;
+        try
+        {
+            Notice = await _defaultApp!.MakeDefaultAsync();
+        }
+        catch (IOException e)
+        {
+            ErrorMessage = e.Message;
+        }
+    }
+
     [RelayCommand]
     private void Back() => Go(new StartPage());
 
     private void Go(object page)
     {
-        ErrorMessage = null;
+        ErrorMessage = Notice = null;
         StopReading();
         Page = page;
     }
@@ -119,7 +199,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task OpenAsync(string path)
     {
-        ErrorMessage = null;
+        ErrorMessage = Notice = null;
         StopReading();
         var turn = _reading = new object();
         try

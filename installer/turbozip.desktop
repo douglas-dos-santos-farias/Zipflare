@@ -2,7 +2,8 @@
 Type=Application
 Name=TurboZip
 Comment=Compress and extract ZIP files
-Exec=turbozip-gui
+Exec=turbozip-gui %F
+MimeType=application/zip;
 Icon=turbozip
 Terminal=false
 Categories=Utility;Archiving;Compression;

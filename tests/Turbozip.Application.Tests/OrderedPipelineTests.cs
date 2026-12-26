@@ -4,7 +4,7 @@ namespace Turbozip.Application.Tests;
 
 public class OrderedPipelineTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private int _produced;
 

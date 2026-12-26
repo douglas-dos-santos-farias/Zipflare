@@ -5,7 +5,7 @@ on:
     tags: ['v*']
   # Everything but the publishing, when the release itself changes.
   pull_request:
-    paths: ['.github/workflows/**', 'installer/**']
+    paths: ['.github/workflows/**', 'installer/**', 'src/Turbozip.Shell/**']
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           pattern: '*-win-x64'
           path: in
       - shell: pwsh
-        run: installer/build-setup.ps1 -Version $env:VERSION -Cli in/cli-win-x64 -Gui in/gui-win-x64 -Out dist
+        run: installer/build-setup.ps1 -Version $env:VERSION -Cli in/cli-win-x64 -Gui in/gui-win-x64 -Shell in/shell-win-x64 -Out dist
       - shell: pwsh
         run: installer/test-setup.ps1 -Setup "dist/turbozip-$env:VERSION-win-x64-setup.exe" -Version $env:VERSION
       - uses: actions/upload-artifact@v4

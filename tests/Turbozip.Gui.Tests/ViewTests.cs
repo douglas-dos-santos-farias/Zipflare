@@ -62,6 +62,18 @@ public sealed class ViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void ARequest_RunsOnceTheWindowIsOpen()
+    {
+        var window = new MainWindow(new(StartAction.Open, [_dir.File("a.txt", [1])]));
+        Assert.IsType<StartPage>(window.ViewModel.Page);
+
+        window.Show();
+
+        Find<CompressView>(window);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task ArchiveList_IsVirtualized()
     {
         var window = Show();
