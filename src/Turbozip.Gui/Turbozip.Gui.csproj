@@ -22,6 +22,8 @@
     <RootNamespace>Turbozip.Gui</RootNamespace>
     <ApplicationIcon>Assets\turbozip.ico</ApplicationIcon>
     <PublishAot>true</PublishAot>
+    <!-- Without it the Linux packages would depend on ICU, whose name changes with every release of the system. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
 </Project>
