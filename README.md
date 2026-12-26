@@ -46,6 +46,10 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 
 `Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). O pacote é publicado no GitHub Packages deste repositório.
 
+## Desempenho
+
+Comparação com o 7-Zip em bancos de dados de 32 e 78 GB: [docs/benchmark.md](docs/benchmark.md).
+
 ## Download
 
 Cada [release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) traz a CLI e a GUI em Native AOT para Windows (`.zip`) e Linux (`.tar.gz`), sem precisar do .NET instalado. No Windows, extraia a pasta inteira da GUI: o executável depende das bibliotecas ao lado dele. Confira o download com o `SHA256SUMS` da release:
