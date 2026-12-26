@@ -109,7 +109,7 @@ jobs:
           mkdir dist
           chmod +x in/cli-linux-x64/turbozip in/gui-linux-x64/turbozip-gui
           in/cli-linux-x64/turbozip --version | grep -F "$VERSION"
-          for d in in/cli-* in/gui-*; do cp LICENSE "$d/"; rm -f "$d"/*.pdb "$d"/*.dbg; done
+          for d in in/cli-* in/gui-*; do cp LICENSE THIRD-PARTY-NOTICES.txt "$d/"; rm -f "$d"/*.pdb "$d"/*.dbg; done
           (cd in/cli-win-x64 && zip -r "../../dist/turbozip-cli-$VERSION-win-x64.zip" .)
           (cd in/gui-win-x64 && zip -r "../../dist/turbozip-gui-$VERSION-win-x64.zip" .)
           tar -czf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" -C in/cli-linux-x64 .

@@ -1,4 +1,4 @@
-﻿; Built by build-setup.ps1, which passes AppVersion, CliDir, GuiDir and ShellDir.
+; Built by build-setup.ps1, which passes AppVersion, CliDir, GuiDir and ShellDir.
 
 ; Windows wants plain numbers: 1.0.0-rc.1 is 1.0.0 there.
 #define Dash Pos("-", AppVersion)
@@ -55,6 +55,7 @@ Source: "{#CliDir}\turbozip.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#GuiDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs
 Source: "{#ShellDir}\turbozip-shell.dll"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: SetMenuAside
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [UninstallDelete]
 Type: files; Name: "{app}\turbozip-shell.*.old"
