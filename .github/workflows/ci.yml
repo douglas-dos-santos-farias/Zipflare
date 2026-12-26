@@ -64,6 +64,15 @@ jobs:
           Start-Sleep -Seconds 5
           if ($p.HasExited) { throw "The GUI exited with code $($p.ExitCode)." }
           Stop-Process -Id $p.Id
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: installer/build-shell.ps1 -Out publish-shell -Test
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-${{ matrix.rid }}
+          path: publish-shell/turbozip-shell.dll
+          if-no-files-found: error
       # The whole folder: the native libraries sit next to the executable.
       - uses: actions/upload-artifact@v4
         with:
