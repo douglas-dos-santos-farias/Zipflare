@@ -53,7 +53,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; First: if the command is running, giving up here leaves the installed version whole.
 Source: "{#CliDir}\turbozip.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#GuiDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs
-Source: "{#ShellDir}\turbozip-shell.dll"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete; BeforeInstall: SetMenuAside
+Source: "{#ShellDir}\turbozip-shell.dll"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: SetMenuAside
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [UninstallDelete]
@@ -147,7 +147,10 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  // Before Windows is told that the environment changed.
   if CurUninstallStep = usUninstall then
+  begin
+    SetMenuAside;
+    // Before Windows is told that the environment changed.
     UpdatePath(False);
+  end;
 end;

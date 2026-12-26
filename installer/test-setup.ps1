@@ -48,12 +48,57 @@ function Get-Value([string] $key, [string] $name = '') {
 # In a process of its own, which lists the real menus and then stays, keeping the DLL loaded as Explorer would.
 function Start-Menus([string] $folder) {
     $script = @'
-$shell = New-Object -ComObject Shell.Application
-$folder = $shell.NameSpace($env:MENU_FOLDER)
-$lines = foreach ($name in 'a.txt', 'folder', 'a.zip') {
-    $verbs = @($folder.ParseName($name).Verbs() | ForEach-Object { $_.Name })
-    "$name=$($verbs -contains 'TurboZip')"
+$ErrorActionPreference = 'Stop'
+# The menu itself: Shell.Application gives no name to an entry with a submenu.
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+[ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IShellItem {
+    [return: MarshalAs(UnmanagedType.Interface)]
+    object BindToHandler(IntPtr context, [In] ref Guid handler, [In] ref Guid type);
 }
+
+[ComImport, Guid("000214e4-0000-0000-c000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IContextMenu {
+    [PreserveSig] int QueryContextMenu(IntPtr menu, uint index, uint first, uint last, uint flags);
+}
+
+public static class Menus {
+    [DllImport("shell32", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(string path, IntPtr context, [In] ref Guid type, out IShellItem item);
+    [DllImport("user32")] static extern IntPtr CreatePopupMenu();
+    [DllImport("user32")] static extern int GetMenuItemCount(IntPtr menu);
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    static extern int GetMenuString(IntPtr menu, uint item, StringBuilder text, int size, uint flags);
+
+    static readonly List<object> alive = new List<object>();
+
+    public static string[] Of(string path) {
+        Guid itemType = typeof(IShellItem).GUID, menuType = typeof(IContextMenu).GUID;
+        Guid handler = new Guid("3981e225-f559-11d3-8e3a-00c04f6837d5");
+        IShellItem item;
+        SHCreateItemFromParsingName(path, IntPtr.Zero, ref itemType, out item);
+        var context = (IContextMenu)item.BindToHandler(IntPtr.Zero, ref handler, ref menuType);
+        alive.Add(context);
+        IntPtr menu = CreatePopupMenu();
+        Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu, 0, 1, 0x7fff, 0));
+        var names = new List<string>();
+        for (uint i = 0; i < GetMenuItemCount(menu); i++) {
+            var text = new StringBuilder(256);
+            GetMenuString(menu, i, text, 256, 0x400);
+            names.Add(text.ToString());
+        }
+        return names.ToArray();
+    }
+}
+"@
+$lines = @(foreach ($name in 'a.txt', 'folder', 'a.zip') {
+    "$name=$([Menus]::Of("$env:MENU_FOLDER\$name") -contains 'TurboZip')"
+})
 $lines += "loaded=$([bool]((Get-Process -Id $PID).Modules | Where-Object ModuleName -eq 'turbozip-shell.dll'))"
 $lines | Set-Content "$env:MENU_FOLDER\menus.tmp"
 Move-Item "$env:MENU_FOLDER\menus.tmp" "$env:MENU_FOLDER\menus.txt"
@@ -61,7 +106,14 @@ Start-Sleep -Seconds 600
 '@
     $env:MENU_FOLDER = $folder
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
-    Start-Process powershell '-NoProfile', '-STA', '-EncodedCommand', $encoded -WindowStyle Hidden -PassThru
+    $process = Start-Process powershell '-NoProfile', '-STA', '-EncodedCommand', $encoded -RedirectStandardError "$folder\errors.txt" -PassThru
+    for ($i = 0; $i -lt 60 -and -not $process.HasExited -and -not (Test-Path "$folder\menus.txt"); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Test-Path "$folder\menus.txt")) {
+        Get-Content "$folder\errors.txt" | Write-Host
+        if (-not $process.HasExited) { $process.Kill() }
+        throw 'FAILED: the context menus could not be read'
+    }
+    $process
 }
 
 function Get-Registrations { @(Get-ChildItem $uninstallKeys -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('DisplayName') -like 'TurboZip*' }) }
@@ -105,14 +157,13 @@ try {
     'x' | Set-Content "$folder\a.txt"
     turbozip compress "$folder\a.txt" -o "$folder\a.zip" | Out-Null
     $menus = Start-Menus $folder
-    for ($i = 0; $i -lt 60 -and -not (Test-Path "$folder\menus.txt"); $i++) { Start-Sleep -Milliseconds 500 }
     $found = @(Get-Content "$folder\menus.txt")
     foreach ($line in 'a.txt=True', 'folder=True', 'a.zip=True', 'loaded=True') { Assert ($found -contains $line) "context menu: $line" }
     Assert ((Install) -eq 0) 'installs while the menu is in use'
     Assert ((Test-Path "$app\turbozip-shell.dll") -and @(Get-ChildItem "$app\*.old").Count -eq 1) 'the new menu is in place and the one in use was set aside'
     $menus.Kill()
     $menus.WaitForExit()
-    Remove-Item -Recurse $folder
+    Remove-Item "$folder\menus.txt"
 
     $window = Start-Process $gui -PassThru
     Start-Sleep -Seconds 5
@@ -154,8 +205,19 @@ try {
     Set-RawPath $before
     Assert ((Install) -eq 0) 'installs again'
     Assert-Path "$before;$bin" 'the PATH gained one entry, without a trailing separator'
-    Assert ((Uninstall) -eq 0) 'uninstalls again'
+    $menus = Start-Menus $folder
+    Assert ((Uninstall) -eq 0) 'uninstalls while the menu is in use'
     Assert-Path $before 'the PATH is what it was, without a trailing separator'
+    # By its own name, it would still be deleted when Windows restarts, even if installed again before that.
+    $pending = @(Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' 'PendingFileRenameOperations' -ErrorAction SilentlyContinue)
+    Assert (-not (Test-Path "$app\turbozip-shell.dll") -and -not ($pending -like '*\turbozip-shell.dll')) 'the menu in use was set aside'
+    $menus.Kill()
+    $menus.WaitForExit()
+    Remove-Item -Recurse $folder
+    if (Test-Path $app) {
+        Assert (-not (Get-ChildItem $app -Exclude '*.old')) 'nothing else is left'
+        Remove-Item -Recurse $app
+    }
 }
 finally {
     foreach ($process in $window, $command, $menus) { if ($process -and -not $process.HasExited) { $process.Kill() } }

@@ -239,9 +239,11 @@ static HRESULT OpenWindow(const std::wstring& arguments)
 {
     std::wstring window = WindowPath();
     std::wstring command = L"\"" + window + L"\" " + arguments;
+    // Not that of the program showing the menu: it may be on a drive the user wants to remove.
+    std::wstring folder = window.substr(0, window.find_last_of(L'\\'));
     STARTUPINFOW start = { sizeof start };
     PROCESS_INFORMATION process = {};
-    if (!CreateProcessW(window.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &process))
+    if (!CreateProcessW(window.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &start, &process))
         return HRESULT_FROM_WIN32(GetLastError());
     AllowSetForegroundWindow(process.dwProcessId);
     CloseHandle(process.hThread);

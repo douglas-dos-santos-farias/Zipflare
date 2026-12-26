@@ -6,13 +6,15 @@ set -euo pipefail
 inside() {
     local version=$1 lib icu_before missing=0
     has() { ldconfig -p | grep -F "$1" > /dev/null; }
+    # The Fedora image may come without su and useradd.
+    if command -v dnf > /dev/null; then dnf install -y -q util-linux shadow-utils > /dev/null; fi
     # Someone who already chose another program for .zip.
     useradd -m someone
     mkdir -p /home/someone/.config
     printf '[Default Applications]\napplication/zip=other.desktop\n' > /home/someone/.config/mimeapps.list
     chown -R someone /home/someone
     mkdir -p /usr/share/applications
-    printf '[Desktop Entry]\nType=Application\nName=Other\nExec=other %%F\nMimeType=application/zip;\n' > /usr/share/applications/other.desktop
+    printf '[Desktop Entry]\nType=Application\nName=Other\nExec=true %%F\nMimeType=application/zip;\n' > /usr/share/applications/other.desktop
     icu_before=$(ldconfig -p | grep -c libicuuc || true)
 
     if command -v apt-get > /dev/null; then
