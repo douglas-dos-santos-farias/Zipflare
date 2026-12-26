@@ -50,13 +50,31 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 
 Comparação com o 7-Zip em bancos de dados de 32 e 78 GB: [docs/benchmark.md](docs/benchmark.md).
 
-## Download
+## Instalação
 
-Cada [release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) traz a CLI e a GUI em Native AOT para Windows (`.zip`) e Linux (`.tar.gz`), sem precisar do .NET instalado. No Windows, extraia a pasta inteira da GUI: o executável depende das bibliotecas ao lado dele. Confira o download com o `SHA256SUMS` da release:
+Baixe da [última release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
+
+| Sistema | Como instalar |
+|---|---|
+| Windows (x64) | abra `turbozip-<versão>-win-x64-setup.exe` |
+| Ubuntu 22.04, Debian 12 ou mais novos | `sudo apt install ./turbozip-<versão>-linux-x64.deb` |
+| Fedora 35, RHEL 9 ou mais novos | `sudo dnf install ./turbozip-<versão>-linux-x64.rpm` |
+
+O instalador traz a interface gráfica e o comando `turbozip`, disponível em qualquer terminal. No Windows, pede administrador, cria atalhos no menu Iniciar e na área de trabalho e inclui o comando no PATH do sistema: reabra os terminais que já estavam abertos. No Linux, a janela aparece no menu de aplicativos.
+
+**"O Windows protegeu o computador":** o aviso aparece porque o instalador não tem assinatura digital. Confira o SHA-256 como abaixo e escolha "Mais informações" > "Executar assim mesmo".
+
+### Sem instalar
+
+A release também traz a CLI e a GUI separadas, em `.zip` (Windows) e `.tar.gz` (Linux). No Windows, extraia a pasta inteira da GUI: o executável depende das bibliotecas ao lado dele.
+
+### Conferir o download
+
+Compare com o `SHA256SUMS` da release:
 
 ```
-sha256sum -c SHA256SUMS --ignore-missing          # Linux
-Get-FileHash .\turbozip-cli-<versão>-win-x64.zip   # Windows: compare com a linha do arquivo
+sha256sum -c SHA256SUMS --ignore-missing            # Linux
+Get-FileHash .\turbozip-<versão>-win-x64-setup.exe   # Windows: compare com a linha do arquivo
 ```
 
 ## Publicar uma versão
@@ -122,6 +140,31 @@ dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o publish   # ou linux-x6
 - Os testes de integração precisam do 7-Zip: defina `TURBOZIP_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
 - `TURBOZIP_EXE` faz os testes da CLI rodarem contra um executável publicado.
 - `TURBOZIP_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).
-- A publicação Native AOT exige o compilador C++ da plataforma (no Windows, as ferramentas de build do Visual Studio).
+- A publicação Native AOT exige o compilador C++ da plataforma. No Windows:
+
+  ```
+  winget install --id Microsoft.VisualStudio.BuildTools --source winget --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+  ```
+
+  Se ela falhar com `'vswhere.exe' is not recognized`, acrescente `C:\Program Files (x86)\Microsoft Visual Studio\Installer` ao PATH do terminal.
+
+### Instaladores
+
+O instalador do Windows precisa do Inno Setup 6 (`winget install --id JRSoftware.InnoSetup --source winget`). No PowerShell:
+
+```
+dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o artifacts/cli
+dotnet publish src/Turbozip.Gui -c Release -r win-x64 -o artifacts/gui
+installer/build-setup.ps1 -Version 0.0.0-dev -Cli artifacts/cli -Gui artifacts/gui -Out artifacts/setup
+```
+
+Os pacotes Linux precisam do Docker e dos executáveis Linux, que podem vir de uma execução do CI. No PowerShell:
+
+```
+gh run download <id> -p '*-linux-x64' -D artifacts/linux
+docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/turbozip.deb   # ou rpm
+```
+
+`installer/test-setup.ps1` e `installer/test-packages.sh` instalam, usam e removem de verdade. O primeiro altera o PATH da máquina durante o teste e, fora do CI, só roda com `-Force`.
 
 Licença: MIT.
