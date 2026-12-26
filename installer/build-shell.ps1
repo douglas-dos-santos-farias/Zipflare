@@ -36,6 +36,16 @@ if ($Test) {
     Invoke-Compiler $bin "/LD /DTURBOZIP_TEST $menu /OUT:turbozip-shell.dll"
     Invoke-Compiler $bin "/D_CRT_SECURE_NO_WARNINGS `"$tests\recorder.cpp`" /Fe:turbozip-gui.exe"
     Invoke-Compiler $bin "/D_CRT_SECURE_NO_WARNINGS `"$tests\menu-tests.cpp`" /Fe:menu-tests.exe /link shell32.lib shlwapi.lib ole32.lib user32.lib advapi32.lib"
-    & "$bin\menu-tests.exe" "$bin\data"
+
+    # For an administrator, Windows only takes the class of a menu from the registry of the machine.
+    $class = $null
+    if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')) {
+        if (-not $env:CI) { throw 'Run the tests without administrator rights: with them, they would have to change the registry of this machine.' }
+        $class = 'HKLM:\SOFTWARE\Classes\CLSID\{B9C5E1A7-2F64-4D3B-8E0A-61D7C3F4A925}'
+        New-Item -Force "$class\InprocServer32" -Value "$bin\turbozip-shell.dll" | Out-Null
+        Set-ItemProperty "$class\InprocServer32" ThreadingModel Apartment
+    }
+    try { & "$bin\menu-tests.exe" "$bin\data" }
+    finally { if ($class) { Remove-Item -Recurse $class } }
     if ($LASTEXITCODE -ne 0) { throw "$LASTEXITCODE context menu tests failed." }
 }
