@@ -6,7 +6,7 @@ version_schema: semver
 section: utils
 maintainer: Zipflare maintainers
 description: Parallel ZIP compressor for large files, with a window and a command line.
-homepage: https://github.com/douglas-dos-santos-farias/Turbozip
+homepage: https://github.com/douglas-dos-santos-farias/Zipflare
 license: MIT
 
 contents:

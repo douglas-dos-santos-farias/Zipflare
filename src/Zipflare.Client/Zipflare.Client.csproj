@@ -13,7 +13,7 @@
     <Version>0.1.0</Version>
     <Description>Drives the zipflare executable (parallel ZIP, AES-256, split volumes), shipped for win-x64 and linux-x64.</Description>
     <!-- GitHub Packages links the package to the repository by this. -->
-    <RepositoryUrl>https://github.com/douglas-dos-santos-farias/Turbozip</RepositoryUrl>
+    <RepositoryUrl>https://github.com/douglas-dos-santos-farias/Zipflare</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

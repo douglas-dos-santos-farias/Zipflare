@@ -41,7 +41,7 @@ Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com ní
 - Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
 - Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
 - A janela também aceita pedidos na linha de comando, os mesmos do menu de contexto: `zipflare-gui <caminhos...>`, `--extract <zip>`, `--extract-here <zip>`, `--extract-to <zip>`, `--add <lista>` e `--compress <lista> <saída.zip>`. A lista é um arquivo UTF-8 com um caminho por linha.
-- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Turbozip/releases).
+- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Zipflare/releases).
 
 ## Pacote NuGet
 
@@ -53,7 +53,7 @@ Comparação com o 7-Zip em bancos de dados de 32 e 78 GB: [docs/benchmark.md](d
 
 ## Instalação
 
-Baixe da [última release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
+Baixe da [última release](https://github.com/douglas-dos-santos-farias/Zipflare/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
 
 | Sistema | Como instalar |
 |---|---|
