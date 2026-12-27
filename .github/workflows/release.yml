@@ -5,7 +5,7 @@ on:
     tags: ['v*']
   # Everything but the publishing, when the release itself changes.
   pull_request:
-    paths: ['.github/workflows/**', 'installer/**', 'src/Turbozip.Shell/**']
+    paths: ['.github/workflows/**', 'installer/**', 'src/Zipflare.Shell/**']
 
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
       - shell: pwsh
         run: installer/build-setup.ps1 -Version $env:VERSION -Cli in/cli-win-x64 -Gui in/gui-win-x64 -Shell in/shell-win-x64 -Out dist
       - shell: pwsh
-        run: installer/test-setup.ps1 -Setup "dist/turbozip-$env:VERSION-win-x64-setup.exe" -Version $env:VERSION
+        run: installer/test-setup.ps1 -Setup "dist/zipflare-$env:VERSION-win-x64-setup.exe" -Version $env:VERSION
       - uses: actions/upload-artifact@v4
         with:
           name: setup
@@ -78,7 +78,7 @@ jobs:
       - run: |
           mkdir dist
           for format in deb rpm; do
-            nfpm package -f installer/nfpm.yaml -p "$format" -t "dist/turbozip-$VERSION-linux-x64.$format"
+            nfpm package -f installer/nfpm.yaml -p "$format" -t "dist/zipflare-$VERSION-linux-x64.$format"
           done
       - run: bash installer/test-packages.sh dist "$VERSION"
       - uses: actions/upload-artifact@v4
@@ -107,17 +107,17 @@ jobs:
       - name: Assemble
         run: |
           mkdir dist
-          chmod +x in/cli-linux-x64/turbozip in/gui-linux-x64/turbozip-gui
-          in/cli-linux-x64/turbozip --version | grep -F "$VERSION"
+          chmod +x in/cli-linux-x64/zipflare in/gui-linux-x64/zipflare-gui
+          in/cli-linux-x64/zipflare --version | grep -F "$VERSION"
           for d in in/cli-* in/gui-*; do cp LICENSE THIRD-PARTY-NOTICES.txt "$d/"; rm -f "$d"/*.pdb "$d"/*.dbg; done
-          (cd in/cli-win-x64 && zip -r "../../dist/turbozip-cli-$VERSION-win-x64.zip" .)
-          (cd in/gui-win-x64 && zip -r "../../dist/turbozip-gui-$VERSION-win-x64.zip" .)
-          tar -czf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" -C in/cli-linux-x64 .
-          tar -czf "dist/turbozip-gui-$VERSION-linux-x64.tar.gz" -C in/gui-linux-x64 .
+          (cd in/cli-win-x64 && zip -r "../../dist/zipflare-cli-$VERSION-win-x64.zip" .)
+          (cd in/gui-win-x64 && zip -r "../../dist/zipflare-gui-$VERSION-win-x64.zip" .)
+          tar -czf "dist/zipflare-cli-$VERSION-linux-x64.tar.gz" -C in/cli-linux-x64 .
+          tar -czf "dist/zipflare-gui-$VERSION-linux-x64.tar.gz" -C in/gui-linux-x64 .
           cp in/nuget/*.nupkg in/setup/*.exe in/packages/*.deb in/packages/*.rpm dist/
           (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           [[ $(ls dist | wc -l) == 9 ]] || { echo 'Expected 8 files and SHA256SUMS'; exit 1; }
-          tar -tvzf "dist/turbozip-cli-$VERSION-linux-x64.tar.gz" | grep -E '^-rwx.* \./turbozip$'
+          tar -tvzf "dist/zipflare-cli-$VERSION-linux-x64.tar.gz" | grep -E '^-rwx.* \./zipflare$'
       - uses: actions/upload-artifact@v4
         with:
           name: dist

@@ -1,25 +1,25 @@
-# Turbozip
+# Zipflare
 
-Compactador ZIP paralelo para .NET 10: comprime e extrai arquivos grandes usando todos os núcleos e lendo a entrada uma única vez. Gera ZIP (Zip64) padrão, que outras ferramentas abrem. "Turbozip" é um codinome.
+Compactador ZIP paralelo para .NET 10: comprime e extrai arquivos grandes usando todos os núcleos e lendo a entrada uma única vez. Gera ZIP (Zip64) padrão, que outras ferramentas abrem.
 
 ## Uso
 
 ```
-turbozip compress <entradas...> -o <arquivo.zip> [--level 0-9] [--threads N] [--block-size 1m]
+zipflare compress <entradas...> -o <arquivo.zip> [--level 0-9] [--threads N] [--block-size 1m]
                   [--volume-size 100m] [--encrypt] [--overwrite | --skip-existing]
                   [--json] [--password-stdin]
-turbozip extract <arquivo.zip> -d <pasta> [--threads N] [--include <nome>...]
+zipflare extract <arquivo.zip> -d <pasta> [--threads N] [--include <nome>...]
                   [--overwrite | --skip-existing] [--json] [--password-stdin]
-turbozip list <arquivo.zip> [--json]
-turbozip test <arquivo.zip> [--json] [--password-stdin]
+zipflare list <arquivo.zip> [--json]
+zipflare test <arquivo.zip> [--json] [--password-stdin]
 ```
 
 Exemplos:
 
 ```
-turbozip compress dados.db -o dados.zip
-turbozip compress fotos -o fotos.zip --volume-size 100m --encrypt
-turbozip extract fotos.zip.001 -d restaurado
+zipflare compress dados.db -o dados.zip
+zipflare compress fotos -o fotos.zip --volume-size 100m --encrypt
+zipflare extract fotos.zip.001 -d restaurado
 ```
 
 - Tamanhos são em bytes ou com sufixo binário `k`, `m`, `g`. `--block-size` vai de 64k a 16m; `--volume-size` começa em 64k.
@@ -33,19 +33,19 @@ turbozip extract fotos.zip.001 -d restaurado
 ## Interface gráfica
 
 ```
-dotnet run --project src/Turbozip.Gui -c Release
+dotnet run --project src/Zipflare.Gui -c Release
 ```
 
 Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com nível, senha, volumes e número de threads, abre um ZIP e extrai tudo ou só o que for selecionado, com progresso, velocidade, tempo restante e cancelamento.
 
 - Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
 - Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
-- A janela também aceita pedidos na linha de comando, os mesmos do menu de contexto: `turbozip-gui <caminhos...>`, `--extract <zip>`, `--extract-here <zip>`, `--extract-to <zip>`, `--add <lista>` e `--compress <lista> <saída.zip>`. A lista é um arquivo UTF-8 com um caminho por linha.
-- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Turbozip/releases).
+- A janela também aceita pedidos na linha de comando, os mesmos do menu de contexto: `zipflare-gui <caminhos...>`, `--extract <zip>`, `--extract-here <zip>`, `--extract-to <zip>`, `--add <lista>` e `--compress <lista> <saída.zip>`. A lista é um arquivo UTF-8 com um caminho por linha.
+- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Zipflare/releases).
 
 ## Pacote NuGet
 
-`Turbozip.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Turbozip.Client/README.md). O pacote é publicado no GitHub Packages deste repositório.
+`Zipflare.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Zipflare.Client/README.md). O pacote é publicado no GitHub Packages deste repositório.
 
 ## Desempenho
 
@@ -53,23 +53,25 @@ Comparação com o 7-Zip em bancos de dados de 32 e 78 GB: [docs/benchmark.md](d
 
 ## Instalação
 
-Baixe da [última release](https://github.com/douglas-dos-santos-farias/Turbozip/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
+Baixe da [última release](https://github.com/douglas-dos-santos-farias/Zipflare/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
 
 | Sistema | Como instalar |
 |---|---|
-| Windows (x64) | abra `turbozip-<versão>-win-x64-setup.exe` |
-| Ubuntu 22.04, Debian 12 ou mais novos | `sudo apt install ./turbozip-<versão>-linux-x64.deb` |
-| Fedora 35, RHEL 9 ou mais novos | `sudo dnf install ./turbozip-<versão>-linux-x64.rpm` |
+| Windows (x64) | abra `zipflare-<versão>-win-x64-setup.exe` |
+| Ubuntu 22.04, Debian 12 ou mais novos | `sudo apt install ./zipflare-<versão>-linux-x64.deb` |
+| Fedora 35, RHEL 9 ou mais novos | `sudo dnf install ./zipflare-<versão>-linux-x64.rpm` |
 
-O instalador traz a interface gráfica e o comando `turbozip`, disponível em qualquer terminal. No Windows, pede administrador, cria atalhos no menu Iniciar e na área de trabalho e inclui o comando no PATH do sistema: reabra os terminais que já estavam abertos. No Linux, a janela aparece no menu de aplicativos.
+O instalador traz a interface gráfica e o comando `zipflare`, disponível em qualquer terminal. No Windows, pede administrador, cria atalhos no menu Iniciar e na área de trabalho e inclui o comando no PATH do sistema: reabra os terminais que já estavam abertos. No Linux, a janela aparece no menu de aplicativos.
+
+Quem instalou a v0.2.0 ou anterior, ainda com o nome antigo, deve desinstalá-la antes: o Zipflare é instalado como um programa novo.
 
 **"O Windows protegeu o computador":** o aviso aparece porque o instalador não tem assinatura digital. Confira o SHA-256 como abaixo e escolha "Mais informações" > "Executar assim mesmo".
 
 ### Menu de contexto e arquivos `.zip`
 
-No Windows, o clique com o botão direito em arquivos e pastas traz o submenu **TurboZip**: compactar, abrir e extrair. No Windows 11 ele fica em "Mostrar mais opções" (ou Shift+F10). A opção pode ser desmarcada na instalação.
+No Windows, o clique com o botão direito em arquivos e pastas traz o submenu **Zipflare**: compactar, abrir e extrair. No Windows 11 ele fica em "Mostrar mais opções" (ou Shift+F10). A opção pode ser desmarcada na instalação.
 
-O instalador não muda o programa que abre os `.zip`. Para usar o TurboZip, clique em "Make default for .zip" na tela inicial: no Windows, isso abre as Configurações, onde você confirma a escolha; no Linux, a troca é imediata (precisa do `xdg-utils`).
+O instalador não muda o programa que abre os `.zip`. Para usar o Zipflare, clique em "Make default for .zip" na tela inicial: no Windows, isso abre as Configurações, onde você confirma a escolha; no Linux, a troca é imediata (precisa do `xdg-utils`).
 
 ### Sem instalar
 
@@ -81,7 +83,7 @@ Compare com o `SHA256SUMS` da release:
 
 ```
 sha256sum -c SHA256SUMS --ignore-missing            # Linux
-Get-FileHash .\turbozip-<versão>-win-x64-setup.exe   # Windows: compare com a linha do arquivo
+Get-FileHash .\zipflare-<versão>-win-x64-setup.exe   # Windows: compare com a linha do arquivo
 ```
 
 ## Publicar uma versão
@@ -141,14 +143,14 @@ Com `--password-stdin` (em UTF-8), a primeira linha é a senha, vazia se não ho
 ```
 dotnet build -c Release
 dotnet test -c Release
-dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o publish   # ou linux-x64
+dotnet publish src/Zipflare.Cli -c Release -r win-x64 -o publish   # ou linux-x64
 installer/build-shell.ps1 -Out artifacts/shell -Test               # menu de contexto, só no Windows
 ```
 
 - O menu de contexto precisa das ferramentas de build do Visual C++ (Build Tools do Visual Studio, "Desenvolvimento para desktop com C++"). O teste não altera o registro da máquina.
-- Os testes de integração precisam do 7-Zip: defina `TURBOZIP_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
-- `TURBOZIP_EXE` faz os testes da CLI rodarem contra um executável publicado.
-- `TURBOZIP_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).
+- Os testes de integração precisam do 7-Zip: defina `ZIPFLARE_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
+- `ZIPFLARE_EXE` faz os testes da CLI rodarem contra um executável publicado.
+- `ZIPFLARE_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).
 - A publicação Native AOT exige o compilador C++ da plataforma. No Windows:
 
   ```
@@ -162,8 +164,8 @@ installer/build-shell.ps1 -Out artifacts/shell -Test               # menu de con
 O instalador do Windows precisa do Inno Setup 6 (`winget install --id JRSoftware.InnoSetup --source winget`). No PowerShell:
 
 ```
-dotnet publish src/Turbozip.Cli -c Release -r win-x64 -o artifacts/cli
-dotnet publish src/Turbozip.Gui -c Release -r win-x64 -o artifacts/gui
+dotnet publish src/Zipflare.Cli -c Release -r win-x64 -o artifacts/cli
+dotnet publish src/Zipflare.Gui -c Release -r win-x64 -o artifacts/gui
 installer/build-setup.ps1 -Version 0.0.0-dev -Cli artifacts/cli -Gui artifacts/gui -Out artifacts/setup
 ```
 
@@ -171,7 +173,7 @@ Os pacotes Linux precisam do Docker e dos executáveis Linux, que podem vir de u
 
 ```
 gh run download <id> -p '*-linux-x64' -D artifacts/linux
-docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/turbozip.deb   # ou rpm
+docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/zipflare.deb   # ou rpm
 ```
 
 `installer/test-setup.ps1` e `installer/test-packages.sh` instalam, usam e removem de verdade. O primeiro altera o PATH da máquina durante o teste e, fora do CI, só roda com `-Force`.

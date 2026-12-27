@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Overrides of Directory.Build.props: netstandard2.0 has neither the implicit usings nor the AOT analyzers. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Zipflare.Client</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Drives the zipflare executable (parallel ZIP, AES-256, split volumes), shipped for win-x64 and linux-x64.</Description>
+    <!-- GitHub Packages links the package to the repository by this. -->
+    <RepositoryUrl>https://github.com/douglas-dos-santos-farias/Zipflare</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not every member needs a comment. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" />
+    <None Include="build/Zipflare.Client.targets" Pack="true" PackagePath="build/" />
+    <None Include="buildTransitive/Zipflare.Client.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <!-- The executables, published beforehand: pack with -p:ZipflareBinaries=<folder with win-x64/ and linux-x64/>. -->
+  <ItemGroup Condition="'$(ZipflareBinaries)' != ''">
+    <None Include="$(ZipflareBinaries)/win-x64/zipflare.exe" Pack="true" PackagePath="tools/win-x64/" Visible="false" />
+    <None Include="$(ZipflareBinaries)/linux-x64/zipflare" Pack="true" PackagePath="tools/linux-x64/" Visible="false" />
+  </ItemGroup>
+
+  <!-- A package without them installs and then finds nothing to run. -->
+  <Target Name="RequireZipflareBinaries" BeforeTargets="GenerateNuspec">
+    <Error Condition="'$(ZipflareBinaries)' == '' Or !Exists('$(ZipflareBinaries)/win-x64/zipflare.exe') Or !Exists('$(ZipflareBinaries)/linux-x64/zipflare')"
+           Text="Pack needs -p:ZipflareBinaries=&lt;folder&gt; with win-x64/zipflare.exe and linux-x64/zipflare. Got: '$(ZipflareBinaries)'." />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zipflare.Client.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

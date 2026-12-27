@@ -1,48 +1,48 @@
 # VERSION, CLI_DIR and GUI_DIR come from the environment. Run it from the root of the repository.
-name: turbozip
+name: zipflare
 arch: amd64
 version: ${VERSION}
 version_schema: semver
 section: utils
-maintainer: TurboZip maintainers
+maintainer: Zipflare maintainers
 description: Parallel ZIP compressor for large files, with a window and a command line.
-homepage: https://github.com/douglas-dos-santos-farias/Turbozip
+homepage: https://github.com/douglas-dos-santos-farias/Zipflare
 license: MIT
 
 contents:
   # Listed so that removing the rpm removes them too.
-  - dst: /usr/lib/turbozip
+  - dst: /usr/lib/zipflare
     type: dir
     file_info: { mode: 0755 }
-  - dst: /usr/share/doc/turbozip
+  - dst: /usr/share/doc/zipflare
     type: dir
     file_info: { mode: 0755 }
   # The modes are explicit: the execute bit is lost on the way through the build artifacts.
-  - src: ${CLI_DIR}/turbozip
-    dst: /usr/bin/turbozip
+  - src: ${CLI_DIR}/zipflare
+    dst: /usr/bin/zipflare
     expand: true
     file_info: { mode: 0755 }
-  - src: ${GUI_DIR}/turbozip-gui
-    dst: /usr/lib/turbozip/turbozip-gui
+  - src: ${GUI_DIR}/zipflare-gui
+    dst: /usr/lib/zipflare/zipflare-gui
     expand: true
     file_info: { mode: 0755 }
   - src: ${GUI_DIR}/*.so
-    dst: /usr/lib/turbozip/
+    dst: /usr/lib/zipflare/
     expand: true
     file_info: { mode: 0644 }
-  - src: /usr/lib/turbozip/turbozip-gui
-    dst: /usr/bin/turbozip-gui
+  - src: /usr/lib/zipflare/zipflare-gui
+    dst: /usr/bin/zipflare-gui
     type: symlink
-  - src: installer/turbozip.desktop
-    dst: /usr/share/applications/turbozip.desktop
+  - src: installer/zipflare.desktop
+    dst: /usr/share/applications/zipflare.desktop
     file_info: { mode: 0644 }
-  - src: installer/turbozip.png
-    dst: /usr/share/icons/hicolor/256x256/apps/turbozip.png
+  - src: installer/zipflare.png
+    dst: /usr/share/icons/hicolor/256x256/apps/zipflare.png
     file_info: { mode: 0644 }
   - src: LICENSE
-    dst: /usr/share/doc/turbozip/copyright
+    dst: /usr/share/doc/zipflare/copyright
   - src: THIRD-PARTY-NOTICES.txt
-    dst: /usr/share/doc/turbozip/THIRD-PARTY-NOTICES.txt
+    dst: /usr/share/doc/zipflare/THIRD-PARTY-NOTICES.txt
     file_info: { mode: 0644 }
 
 # The window loads these by name when it starts: no tool would find them in the executable.

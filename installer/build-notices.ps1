@@ -6,7 +6,7 @@ $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME
 
 # The versions actually restored, so the transitive ones (Skia, HarfBuzz, ANGLE) are right too.
 $versions = @{}
-foreach ($project in 'Turbozip.Cli', 'Turbozip.Gui') {
+foreach ($project in 'Zipflare.Cli', 'Zipflare.Gui') {
     $assets = Get-Content "$repo/src/$project/obj/project.assets.json" -Raw | ConvertFrom-Json
     foreach ($name in $assets.libraries.PSObject.Properties.Name) {
         $id, $version = $name -split '/'
@@ -40,7 +40,7 @@ function Add-Section($title, $text) {
     [void]$out.Append("`n" + ('=' * 100) + "`n$title`n" + ('=' * 100) + "`n`n$text`n")
 }
 
-[void]$out.Append("TurboZip includes the third-party software listed below, each under its own license.`n")
+[void]$out.Append("Zipflare includes the third-party software listed below, each under its own license.`n")
 
 $runtime = 'Microsoft.NETCore.App.Runtime.NativeAOT.win-x64'
 # Not a library of the projects: it follows the compiler's version.

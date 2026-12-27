@@ -1,0 +1,9 @@
+<Project>
+  <!-- Plain files copied next to the application, the same way for every framework. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../tools/win-x64/zipflare.exe" Link="zipflare/win-x64/zipflare.exe"
+          CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../tools/linux-x64/zipflare" Link="zipflare/linux-x64/zipflare"
+          CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+  </ItemGroup>
+</Project>

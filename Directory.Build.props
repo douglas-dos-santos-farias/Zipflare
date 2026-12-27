@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <!-- Libraries only: the CLI sets PublishAot, tests need neither. -->
-  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests')) And '$(MSBuildProjectName)' != 'Turbozip.Cli'">
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests')) And '$(MSBuildProjectName)' != 'Zipflare.Cli'">
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 

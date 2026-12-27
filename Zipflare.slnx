@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Zipflare.Application/Zipflare.Application.csproj" />
+    <Project Path="src/Zipflare.Cli/Zipflare.Cli.csproj" />
+    <Project Path="src/Zipflare.Client/Zipflare.Client.csproj" />
+    <Project Path="src/Zipflare.Domain/Zipflare.Domain.csproj" />
+    <Project Path="src/Zipflare.Gui/Zipflare.Gui.csproj" />
+    <Project Path="src/Zipflare.Infrastructure/Zipflare.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Zipflare.Application.Tests/Zipflare.Application.Tests.csproj" />
+    <Project Path="tests/Zipflare.Client.Tests/Zipflare.Client.Tests.csproj" />
+    <Project Path="tests/Zipflare.Domain.Tests/Zipflare.Domain.Tests.csproj" />
+    <Project Path="tests/Zipflare.Gui.Tests/Zipflare.Gui.Tests.csproj" />
+    <Project Path="tests/Zipflare.Infrastructure.Tests/Zipflare.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Zipflare.IntegrationTests/Zipflare.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
