@@ -14,12 +14,9 @@
 
 **English** · [Português](README.pt-BR.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png">
-  <img src="docs/images/start-light.png" alt="Zipflare start screen: drop files or folders to compress them" width="800">
-</picture>
-
 </div>
+
+https://github.com/user-attachments/assets/89d74193-6d4e-45b0-96d3-24bb9aa3f988
 
 ## Why Zipflare
 
