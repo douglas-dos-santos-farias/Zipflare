@@ -1,69 +1,69 @@
 # Zipflare.Client
 
-Controla o executável Zipflare (ZIP paralelo, Zip64, AES-256, volumes) a partir de .NET Framework 4.6.2+, .NET Core e .NET 5+. O pacote leva os executáveis `win-x64` e `linux-x64` e os copia para `zipflare/{rid}/` na saída e na publicação.
+Drives the Zipflare executable (parallel ZIP, Zip64, AES-256, split volumes) from .NET Framework 4.6.2+, .NET Core and .NET 5+. The package carries the `win-x64` and `linux-x64` executables and copies them to `zipflare/{rid}/` in the build and publish output.
 
-## Instalação
+## Installation
 
-O pacote está no GitHub Packages, num feed privado. Crie um token pessoal (classic) com `read:packages` e cadastre o feed uma vez:
+The package is on GitHub Packages, which requires a token even for public packages. Create a personal access token (classic) with `read:packages` and register the feed once:
 
 ```
-dotnet nuget add source "https://nuget.pkg.github.com/douglas-dos-santos-farias/index.json" --name zipflare --username SEU_USUARIO --password SEU_TOKEN
+dotnet nuget add source "https://nuget.pkg.github.com/douglas-dos-santos-farias/index.json" --name zipflare --username YOUR_USER --password YOUR_TOKEN
 dotnet add package Zipflare.Client
 ```
 
-No Linux, acrescente `--store-password-in-clear-text` ao primeiro comando. Não versione um `nuget.config` com o token. O GitHub Actions de outro repositório precisa receber acesso ao pacote.
+On Linux, add `--store-password-in-clear-text` to the first command. Do not commit a `nuget.config` with the token. GitHub Actions in another repository must be granted access to the package.
 
-## Uso
+## Usage
 
 ```csharp
 using Zipflare.Client;
 
 var client = new ZipflareClient();
-var progress = new Progress<ZipflareProgress>(p => Console.WriteLine($"{p.ProcessedBytes} de {p.TotalBytes}"));
+var progress = new Progress<ZipflareProgress>(p => Console.WriteLine($"{p.ProcessedBytes} of {p.TotalBytes}"));
 using var cancel = new CancellationTokenSource(TimeSpan.FromHours(1));
 
 var result = await client.CompressAsync(
-    new[] { "dados.db" }, "dados.zip", new CompressOptions { Password = senha }, progress, cancel.Token);
+    new[] { "data.db" }, "data.zip", new CompressOptions { Password = password }, progress, cancel.Token);
 
 foreach (var warning in result.Warnings)
     Console.WriteLine(warning);
 ```
 
-Também há `ExtractAsync`, `TestAsync` e `ListAsync`. O que não for informado nas opções usa o padrão da linha de comando (nível 6, blocos de 1 MiB, uma thread por núcleo).
+There are also `ExtractAsync`, `TestAsync` and `ListAsync`. Options left unset use the command line defaults (level 6, 1 MiB blocks, one thread per core).
 
-Fora de `win-x64` e `linux-x64`, ou para usar outro executável, defina `ZipflareClientOptions.ExecutablePath`.
+Outside `win-x64` and `linux-x64`, or to use another executable, set `ZipflareClientOptions.ExecutablePath`.
 
-No Linux o executável exige glibc 2.35 ou mais nova (Ubuntu 22.04+, Debian 12+); não roda em musl (Alpine). O cliente marca o arquivo como executável; se o processo não for o dono dele (contêiner com `USER`), marque na imagem: `RUN chmod +x /app/zipflare/linux-x64/zipflare`.
+On Linux the executable needs glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+); it does not run on musl (Alpine). The client marks the file as executable; if the process does not own it (container with `USER`), do it in the image: `RUN chmod +x /app/zipflare/linux-x64/zipflare`.
 
-## Erros
+## Errors
 
-| Exceção | Quando |
+| Exception | When |
 |---|---|
-| `WrongPasswordException` | senha errada ou ausente |
-| `CorruptArchiveException` | arquivo corrompido ou volume faltando |
-| `DestinationExistsException` | o destino existe e `ExistingFiles` é `Fail` |
-| `UnsupportedFeatureException` | recurso que o Zipflare não lê |
-| `UnsafePathException` | uma entrada sairia da pasta de destino |
-| `ZipflareUsageException` | opção fora dos limites |
-| `ZipflareException` | base das anteriores e qualquer outra falha |
-| `OperationCanceledException` | cancelamento |
-| `ArgumentException` | senha vazia ou com quebra de linha, seleção vazia, linha de comando longa demais |
-| `FileNotFoundException` | o executável não foi encontrado |
+| `WrongPasswordException` | wrong or missing password |
+| `CorruptArchiveException` | corrupt archive or missing volume |
+| `DestinationExistsException` | the destination exists and `ExistingFiles` is `Fail` |
+| `UnsupportedFeatureException` | a feature Zipflare does not read |
+| `UnsafePathException` | an entry would leave the destination folder |
+| `ZipflareUsageException` | option out of range |
+| `ZipflareException` | base of the above, and any other failure |
+| `OperationCanceledException` | cancellation |
+| `ArgumentException` | empty password or one with a line break, empty selection, command line too long |
+| `FileNotFoundException` | the executable was not found |
 
-## Cancelamento
+## Cancellation
 
-O `CancellationToken` pede a parada ao processo, que apaga os arquivos temporários. Se ele não sair em `CancelTimeout` (10 s por padrão), é encerrado e o cliente apaga os temporários. Um cancelamento que chega depois de a operação terminar não vira exceção: o resultado está no disco.
+The `CancellationToken` asks the process to stop, and it deletes its temporary files. If it does not exit within `CancelTimeout` (10 s by default), it is killed and the client deletes them. A cancellation that arrives after the operation finished does not throw: the result is on disk.
 
-## Limitações
+## Limitations
 
-- Se o seu processo morrer, o `zipflare` já iniciado continua até terminar.
-- No Windows a linha de comando tem cerca de 32 mil caracteres: para muitos arquivos, passe a pasta.
-- Com um `ExecutablePath` de versão anterior a este pacote, uma morte forçada pode deixar os temporários no disco.
-- Numa morte forçada no meio da troca de volumes com `Overwrite`, os volumes antigos podem ficar como `*.tmp`; o cliente não os apaga.
+- If your process dies, a `zipflare` already started keeps running until it finishes.
+- On Windows the command line holds about 32 thousand characters: for many files, pass the folder.
+- With an `ExecutablePath` from a version older than this package, a forced kill may leave temporary files behind.
+- A forced kill in the middle of swapping volumes with `Overwrite` may leave the old volumes as `*.tmp`; the client does not delete them.
 
-## Avisos sobre senha
+## Password notes
 
-- Os nomes dos arquivos continuam visíveis em um ZIP com senha.
-- O WinZip AES-256 deriva a chave com apenas 1.000 iterações de PBKDF2: use uma senha longa e aleatória.
-- Para gravar, a senha só pode ter caracteres ASCII imprimíveis, no máximo 99.
-- A senha nunca vai na linha de comando: é enviada pela entrada padrão do processo.
+- File names stay visible in a password-protected ZIP.
+- WinZip AES-256 derives the key with only 1,000 PBKDF2 iterations: use a long, random password.
+- When writing, a password is limited to 99 printable ASCII characters.
+- The password never goes on the command line: it is sent through the process's standard input.
