@@ -97,15 +97,67 @@ The installer does not change which program opens `.zip` files. To use Zipflare,
 
 ## Command line
 
+The `zipflare` command does everything the app does, and is made for scripts and scheduled jobs.
+
+| Command | What it does |
+|---|---|
+| `compress <inputs...> -o <zip>` | Creates a ZIP from files and folders |
+| `extract <zip> -d <folder>` | Extracts everything, or only what `--include` names |
+| `list <zip>` | Shows size, packed size, date and name of each entry |
+| `test <zip>` | Reads every entry and checks its integrity, writing nothing |
+
+### Compress
+
 ```
 zipflare compress data.db -o data.zip
+zipflare compress data.db photos -o backup.zip --level 9
 zipflare compress photos -o photos.zip --volume-size 100m --encrypt
-zipflare extract photos.zip.001 -d restored
-zipflare list data.zip
-zipflare test data.zip
 ```
 
-Every option, the exit codes and the `--json` protocol are in the [command line reference](docs/cli.md).
+### Inspect and extract
+
+```
+zipflare list backup.zip
+zipflare test backup.zip
+zipflare extract backup.zip -d restored
+zipflare extract backup.zip -d restored --include photos --overwrite
+zipflare extract photos.zip.001 -d restored
+```
+
+### Options
+
+| Option | Applies to | Meaning |
+|---|---|---|
+| `--level 0-9` | compress | 0 only stores, 9 is the smallest; the default is 6 |
+| `--threads N` | compress, extract | threads to use; by default, one per core |
+| `--block-size 1m` | compress | size of each block compressed in parallel, from 64k to 16m |
+| `--volume-size 100m` | compress | splits the archive into `.zip.001`, `.002`, ... |
+| `--encrypt` | compress | protects with a password (WinZip AES-256) |
+| `--include <name>...` | extract | only these entries; a folder brings its content |
+| `--overwrite`, `--skip-existing` | compress, extract | what to do when the destination exists; without them it is an error |
+| `--password-stdin` | compress, extract, test | reads the password from standard input |
+| `--json` | all | prints one JSON object per line |
+
+### Scripts and automation
+
+The exit code tells what happened: `0` success, `1` failure, `2` usage error, `3` wrong or missing password, `4` corrupt archive, `5` cancelled.
+
+A password is never an argument, so it does not show in the process list or in the shell history:
+
+```bash
+printf '%s\n' "$BACKUP_PASSWORD" | zipflare compress data.db -o data.zip --encrypt --password-stdin
+```
+
+With `--json`, progress and results are easy to parse:
+
+```
+$ zipflare list data.zip --json
+{"type":"start","v":1,"totalBytes":2000000}
+{"type":"entry","v":1,"name":"data.db","size":2000000,"compressedSize":9772,"modified":"2026-12-26T22:45:42-03:00","encrypted":false}
+{"type":"done","v":1,"elapsedMs":60}
+```
+
+The [command line reference](docs/cli.md) documents every rule and the full protocol.
 
 ## Security notes
 

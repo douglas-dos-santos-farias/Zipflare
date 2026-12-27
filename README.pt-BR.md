@@ -63,10 +63,25 @@ O instalador ainda não tem assinatura digital: no aviso "O Windows protegeu o c
 ## Linha de comando
 
 ```
-zipflare compress dados.db -o dados.zip
+zipflare compress dados.db fotos -o backup.zip --level 9
 zipflare compress fotos -o fotos.zip --volume-size 100m --encrypt
-zipflare extract fotos.zip.001 -d restaurado
+zipflare list backup.zip
+zipflare test backup.zip
+zipflare extract backup.zip -d restaurado --include fotos --overwrite
 ```
+
+| Opção | Para que serve |
+|---|---|
+| `--level 0-9` | 0 só armazena, 9 gera o menor arquivo; o padrão é 6 |
+| `--threads N` | número de threads; por padrão, uma por núcleo |
+| `--volume-size 100m` | divide em `.zip.001`, `.002`... |
+| `--encrypt` | protege com senha (WinZip AES-256) |
+| `--include <nome>...` | extrai só essas entradas; uma pasta leva o conteúdo |
+| `--overwrite`, `--skip-existing` | o que fazer se o destino existe; sem elas é um erro |
+| `--password-stdin` | lê a senha da entrada padrão |
+| `--json` | um objeto JSON por linha |
+
+Códigos de saída: `0` sucesso, `1` falha, `2` erro de uso, `3` senha errada ou ausente, `4` arquivo corrompido, `5` cancelado.
 
 ## Mais
 
