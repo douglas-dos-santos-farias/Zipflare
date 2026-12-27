@@ -23,16 +23,14 @@
 
 ## Why Zipflare
 
-Writing a ZIP with 7-Zip compresses a single large file on one thread, so a database of tens of gigabytes takes hours. Zipflare splits the input into blocks and compresses them in parallel, and the output is still a standard ZIP.
+Compressing a single large file on one thread can take hours. Zipflare splits the input into blocks and compresses them in parallel, and the output is still a standard ZIP.
 
-| Input | Tool | Compress | Extract | ZIP size (% of input) |
-|---|---|---:|---:|---:|
-| SQLite, 32.2 GB | **Zipflare** | **85 s** | **173 s** | 35.99 |
-| | 7-Zip | 58 min 40 s | 201 s | 33.69 |
-| DuckDB, 77.8 GB | **Zipflare** | **6 min 35 s** | **7 min 18 s** | 74.14 |
-| | 7-Zip | 62 min 12 s | 8 min 57 s | 71.54 |
+| Input | Compress | Extract | ZIP size (% of input) |
+|---|---:|---:|---:|
+| SQLite database, 32.2 GB | 85 s (386 MB/s) | 173 s | 36 |
+| DuckDB database, 77.8 GB | 6 min 35 s (202 MB/s) | 7 min 18 s | 74 |
 
-One run each on a 6-core Ryzen 5 5500, default levels, measured on a pre-release build. Zipflare's archives were 3.6% to 6.8% larger. [Full method and limits](docs/benchmark.md).
+One run each on a 6-core Ryzen 5 5500, default level, measured on a pre-release build. [Method, limits and comparison](docs/benchmark.md).
 
 ## Features
 

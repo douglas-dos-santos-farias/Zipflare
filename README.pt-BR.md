@@ -23,7 +23,7 @@
 
 ## Por que o Zipflare
 
-Ao gerar um ZIP, o 7-Zip comprime um arquivo grande em uma única thread. O Zipflare divide a entrada em blocos e os comprime em paralelo, e o resultado continua sendo um ZIP padrão. Em um SQLite de 32 GB: 85 s contra 58 min 40 s do 7-Zip, com um ZIP 6,8% maior ([método e limites](docs/benchmark.md), em inglês).
+Comprimir um arquivo grande em uma única thread pode levar horas. O Zipflare divide a entrada em blocos e os comprime em paralelo, e o resultado continua sendo um ZIP padrão. Um SQLite de 32 GB é comprimido em 85 s num processador de 6 núcleos ([método, limites e comparação](docs/benchmark.md), em inglês).
 
 ## Capturas
 
