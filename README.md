@@ -78,8 +78,6 @@ Download the file for your system from the [latest release](https://github.com/d
 
 The installers bring the desktop app and the `zipflare` command. On Windows the setup asks for administrator rights, creates Start menu and desktop shortcuts and adds the command to the system PATH (reopen terminals that were already open).
 
-If you installed v0.2.0 or earlier, under the old name, uninstall it first: Zipflare installs as a new program.
-
 > **"Windows protected your PC":** the installer is not code-signed yet. Verify the SHA-256 as below, then choose "More info" > "Run anyway".
 
 **Portable:** the release also has the CLI and the app on their own, as `.zip` (Windows) and `.tar.gz` (Linux). On Windows, extract the whole app folder: the executable needs the libraries next to it.

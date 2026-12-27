@@ -58,7 +58,7 @@ Baixe da [última release](https://github.com/douglas-dos-santos-farias/Zipflare
 | Ubuntu 22.04, Debian 12 ou mais novos | `sudo apt install ./zipflare-<versão>-linux-x64.deb` |
 | Fedora 35, RHEL 9 ou mais novos | `sudo dnf install ./zipflare-<versão>-linux-x64.rpm` |
 
-O instalador ainda não tem assinatura digital: no aviso "O Windows protegeu o computador", confira o SHA-256 com o `SHA256SUMS` da release e escolha "Mais informações" > "Executar assim mesmo". Quem instalou a v0.2.0 ou anterior deve desinstalá-la antes.
+O instalador ainda não tem assinatura digital: no aviso "O Windows protegeu o computador", confira o SHA-256 com o `SHA256SUMS` da release e escolha "Mais informações" > "Executar assim mesmo".
 
 ## Linha de comando
 
