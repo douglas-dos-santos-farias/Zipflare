@@ -1,181 +1,130 @@
+<div align="center">
+
+<img src="installer/zipflare.png" alt="" width="96">
+
 # Zipflare
 
-Compactador ZIP paralelo para .NET 10: comprime e extrai arquivos grandes usando todos os núcleos e lendo a entrada uma única vez. Gera ZIP (Zip64) padrão, que outras ferramentas abrem.
+**Parallel ZIP for big files.** Compresses and extracts on every core, reading the input only once.
 
-## Uso
+[![CI](https://github.com/douglas-dos-santos-farias/Zipflare/actions/workflows/ci.yml/badge.svg)](https://github.com/douglas-dos-santos-farias/Zipflare/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/douglas-dos-santos-farias/Zipflare)](https://github.com/douglas-dos-santos-farias/Zipflare/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-```
-zipflare compress <entradas...> -o <arquivo.zip> [--level 0-9] [--threads N] [--block-size 1m]
-                  [--volume-size 100m] [--encrypt] [--overwrite | --skip-existing]
-                  [--json] [--password-stdin]
-zipflare extract <arquivo.zip> -d <pasta> [--threads N] [--include <nome>...]
-                  [--overwrite | --skip-existing] [--json] [--password-stdin]
-zipflare list <arquivo.zip> [--json]
-zipflare test <arquivo.zip> [--json] [--password-stdin]
-```
+**English** · [Português](README.pt-BR.md)
 
-Exemplos:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png">
+  <img src="docs/images/start-light.png" alt="Zipflare start screen: drop files or folders to compress them" width="800">
+</picture>
 
-```
-zipflare compress dados.db -o dados.zip
-zipflare compress fotos -o fotos.zip --volume-size 100m --encrypt
-zipflare extract fotos.zip.001 -d restaurado
-```
+</div>
 
-- Tamanhos são em bytes ou com sufixo binário `k`, `m`, `g`. `--block-size` vai de 64k a 16m; `--volume-size` começa em 64k.
-- Com `--volume-size` são gerados `nome.zip.001`, `.002`...; para ler, informe o `.001`.
-- Sem `--overwrite` ou `--skip-existing`, um destino que já existe é um erro.
-- `--include` recebe nomes como aparecem em `list`; o nome de uma pasta inclui o que está dentro dela.
-- Entradas, arquivos e nomes de `--include` que começam com `-` devem ser escritos como `./-nome`.
-- `--threads` vai de 1 a 1024.
-- A senha nunca é aceita como argumento: é pedida sem eco no terminal ou lida da entrada padrão (`--password-stdin`).
+## Why Zipflare
 
-## Interface gráfica
+Writing a ZIP with 7-Zip compresses a single large file on one thread, so a database of tens of gigabytes takes hours. Zipflare splits the input into blocks and compresses them in parallel, and the output is still a standard ZIP.
 
-```
-dotnet run --project src/Zipflare.Gui -c Release
-```
+| Input | Tool | Compress | Extract | ZIP size (% of input) |
+|---|---|---:|---:|---:|
+| SQLite, 32.2 GB | **Zipflare** | **85 s** | **173 s** | 35.99 |
+| | 7-Zip | 58 min 40 s | 201 s | 33.69 |
+| DuckDB, 77.8 GB | **Zipflare** | **6 min 35 s** | **7 min 18 s** | 74.14 |
+| | 7-Zip | 62 min 12 s | 8 min 57 s | 71.54 |
 
-Uma janela (em inglês) para Windows e Linux: comprime arquivos e pastas com nível, senha, volumes e número de threads, abre um ZIP e extrai tudo ou só o que for selecionado, com progresso, velocidade, tempo restante e cancelamento.
+One run each on a 6-core Ryzen 5 5500, default levels, measured on a pre-release build. Zipflare's archives were 3.6% to 6.8% larger. [Full method and limits](docs/benchmark.md).
 
-- Arraste arquivos e pastas para comprimir. Um único `.zip` arrastado é aberto (de um conjunto em volumes, qualquer parte abre pelo `.001`); para compactar um `.zip`, use "Add files".
-- Fechar a janela durante uma operação a cancela e apaga os temporários antes de sair.
-- A janela também aceita pedidos na linha de comando, os mesmos do menu de contexto: `zipflare-gui <caminhos...>`, `--extract <zip>`, `--extract-here <zip>`, `--extract-to <zip>`, `--add <lista>` e `--compress <lista> <saída.zip>`. A lista é um arquivo UTF-8 com um caminho por linha.
-- Os executáveis prontos, em Native AOT, estão nas [releases](https://github.com/douglas-dos-santos-farias/Zipflare/releases).
+## Features
 
-## Pacote NuGet
+- **Parallel compression and extraction** with bounded memory (under 260 MB in the benchmark above).
+- **Standard ZIP and Zip64** output that other tools open.
+- **WinZip AES-256** passwords, and **split volumes** (`.zip.001`, `.002`, ...).
+- **Reads ZipCrypto and Deflate64** archives.
+- **Desktop app** for Windows and Linux, light and dark, with drag and drop, progress, speed, time left and cancel.
+- **Command line** with a [line-delimited JSON protocol](docs/cli.md) for scripts.
+- **[.NET client package](src/Zipflare.Client/README.md)** for .NET Framework 4.6.2+ and .NET.
+- **Native AOT** binaries: no .NET runtime to install.
 
-`Zipflare.Client` controla o executável a partir de .NET Framework 4.6.2+ e .NET: veja o [README do pacote](src/Zipflare.Client/README.md). O pacote é publicado no GitHub Packages deste repositório.
+## Screenshots
 
-## Desempenho
+<table>
+<tr><th>Compress</th><th>Browse and extract</th></tr>
+<tr>
+<td><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/compress-dark.png">
+  <img src="docs/images/compress-light.png" alt="New archive: inputs, level, password, volumes and threads">
+</picture></td>
+<td><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/archive-dark.png">
+  <img src="docs/images/archive-light.png" alt="An open archive with size, packed size and ratio of each entry">
+</picture></td>
+</tr>
+</table>
 
-Comparação com o 7-Zip em bancos de dados de 32 e 78 GB: [docs/benchmark.md](docs/benchmark.md).
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png">
+  <img src="docs/images/progress-light.png" alt="Compression in progress: percentage, speed and time left" width="640">
+</picture>
+</div>
 
-## Instalação
+## Install
 
-Baixe da [última release](https://github.com/douglas-dos-santos-farias/Zipflare/releases) o arquivo do seu sistema. Nenhum deles precisa do .NET.
+Download the file for your system from the [latest release](https://github.com/douglas-dos-santos-farias/Zipflare/releases/latest).
 
-| Sistema | Como instalar |
+| System | How to install |
 |---|---|
-| Windows (x64) | abra `zipflare-<versão>-win-x64-setup.exe` |
-| Ubuntu 22.04, Debian 12 ou mais novos | `sudo apt install ./zipflare-<versão>-linux-x64.deb` |
-| Fedora 35, RHEL 9 ou mais novos | `sudo dnf install ./zipflare-<versão>-linux-x64.rpm` |
+| Windows (x64) | run `zipflare-<version>-win-x64-setup.exe` |
+| Ubuntu 22.04, Debian 12 or newer | `sudo apt install ./zipflare-<version>-linux-x64.deb` |
+| Fedora 35, RHEL 9 or newer | `sudo dnf install ./zipflare-<version>-linux-x64.rpm` |
 
-O instalador traz a interface gráfica e o comando `zipflare`, disponível em qualquer terminal. No Windows, pede administrador, cria atalhos no menu Iniciar e na área de trabalho e inclui o comando no PATH do sistema: reabra os terminais que já estavam abertos. No Linux, a janela aparece no menu de aplicativos.
+The installers bring the desktop app and the `zipflare` command. On Windows the setup asks for administrator rights, creates Start menu and desktop shortcuts and adds the command to the system PATH (reopen terminals that were already open).
 
-Quem instalou a v0.2.0 ou anterior, ainda com o nome antigo, deve desinstalá-la antes: o Zipflare é instalado como um programa novo.
+If you installed v0.2.0 or earlier, under the old name, uninstall it first: Zipflare installs as a new program.
 
-**"O Windows protegeu o computador":** o aviso aparece porque o instalador não tem assinatura digital. Confira o SHA-256 como abaixo e escolha "Mais informações" > "Executar assim mesmo".
+> **"Windows protected your PC":** the installer is not code-signed yet. Verify the SHA-256 as below, then choose "More info" > "Run anyway".
 
-### Menu de contexto e arquivos `.zip`
+**Portable:** the release also has the CLI and the app on their own, as `.zip` (Windows) and `.tar.gz` (Linux). On Windows, extract the whole app folder: the executable needs the libraries next to it.
 
-No Windows, o clique com o botão direito em arquivos e pastas traz o submenu **Zipflare**: compactar, abrir e extrair. No Windows 11 ele fica em "Mostrar mais opções" (ou Shift+F10). A opção pode ser desmarcada na instalação.
-
-O instalador não muda o programa que abre os `.zip`. Para usar o Zipflare, clique em "Make default for .zip" na tela inicial: no Windows, isso abre as Configurações, onde você confirma a escolha; no Linux, a troca é imediata (precisa do `xdg-utils`).
-
-### Sem instalar
-
-A release também traz a CLI e a GUI separadas, em `.zip` (Windows) e `.tar.gz` (Linux). No Windows, extraia a pasta inteira da GUI: o executável depende das bibliotecas ao lado dele.
-
-### Conferir o download
-
-Compare com o `SHA256SUMS` da release:
+**Verify the download** against the release's `SHA256SUMS`:
 
 ```
-sha256sum -c SHA256SUMS --ignore-missing            # Linux
-Get-FileHash .\zipflare-<versão>-win-x64-setup.exe   # Windows: compare com a linha do arquivo
+sha256sum -c SHA256SUMS --ignore-missing             # Linux
+Get-FileHash .\zipflare-<version>-win-x64-setup.exe   # Windows: compare with the file's line
 ```
 
-## Publicar uma versão
+### Context menu and `.zip` files
+
+On Windows, right-clicking files and folders shows a **Zipflare** submenu to compress, open and extract (on Windows 11, under "Show more options" or Shift+F10). It can be unchecked during setup.
+
+The installer does not change which program opens `.zip` files. To use Zipflare, click "Make default for .zip" on the start screen: on Windows this opens Settings, where you confirm; on Linux it applies at once (needs `xdg-utils`).
+
+## Command line
 
 ```
-git tag vX.Y.Z origin/main
-git push origin vX.Y.Z
+zipflare compress data.db -o data.zip
+zipflare compress photos -o photos.zip --volume-size 100m --encrypt
+zipflare extract photos.zip.001 -d restored
+zipflare list data.zip
+zipflare test data.zip
 ```
 
-A tag cria a release e publica o pacote NuGet no GitHub Packages. Nunca reutilize uma versão: o feed manteria o pacote antigo. Se o workflow falhar, use "Re-run failed jobs", e não "Re-run all jobs": uma nova compilação deixaria a release diferente do pacote já enviado.
+Every option, the exit codes and the `--json` protocol are in the [command line reference](docs/cli.md).
 
-## Avisos
+## Security notes
 
-- **Os nomes dos arquivos continuam visíveis** em um ZIP com senha: qualquer pessoa pode listar o conteúdo.
-- **A proteção por senha do ZIP (WinZip AES-256) deriva a chave com PBKDF2 de apenas 1.000 iterações**, o que é fraco contra ataques de dicionário. Use uma senha longa e aleatória.
-- **Um banco de dados em uso não tem consistência garantida.** O arquivo é lido enquanto outro processo pode estar escrevendo nele; pare o banco ou compacte um backup/snapshot.
-- Para gravar, a senha só pode ter caracteres ASCII imprimíveis (acentos impediriam outras ferramentas de abrir o arquivo) e no máximo 99 deles (o 7-Zip recusa senhas maiores).
-- Ao ler ZipCrypto, uma senha com acentos é tentada apenas em UTF-8: um arquivo criado por uma ferramenta que usa outra codificação pode recusar a senha correta.
-- ZipCrypto e Deflate64 são apenas lidos, e Deflate64 somente sem senha.
-- Links simbólicos são ignorados com um aviso.
+- **File names stay visible** in a password-protected ZIP: anyone can list the content.
+- **WinZip AES-256 derives the key with only 1,000 PBKDF2 iterations**, which is weak against dictionary attacks. Use a long, random password.
+- **A database in use has no consistency guarantee.** Stop it, or compress a backup or snapshot.
+- When writing, a password is limited to 99 printable ASCII characters, so that other tools can open the file.
+- When reading ZipCrypto, a password with accents is only tried as UTF-8.
+- ZipCrypto and Deflate64 are read-only, and Deflate64 only without a password.
+- Symbolic links are skipped with a warning.
 
-## Códigos de saída
+## Contributing
 
-| Código | Significado |
-|---|---|
-| 0 | sucesso |
-| 1 | falha (inclui destino existente, recurso não suportado e caminho inseguro) |
-| 2 | erro de uso |
-| 3 | senha errada ou ausente |
-| 4 | arquivo corrompido |
-| 5 | cancelado |
+Building, testing and releasing are described in [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome.
 
-`Ctrl+C` cancela a operação e apaga os arquivos temporários.
+## License
 
-## Protocolo `--json`
-
-A saída padrão traz um objeto JSON por linha, todos com `"v":1` e `"type"`:
-
-| `type` | Campos |
-|---|---|
-| `start` | `totalBytes` |
-| `progress` | `bytes`, `totalBytes`, `entry`, `bytesPerSecond` (no máximo um a cada 100 ms) |
-| `entry` | `name`, `size`, `compressedSize`, `modified` (ISO 8601), `encrypted` (booleano); só em `list` |
-| `warning` | `message` |
-| `error` | `code`, `message` |
-| `done` | `elapsedMs` |
-
-- Uma operação bem-sucedida emite `start`, depois `progress`/`entry`/`warning`, e termina com `done`. Avisos podem vir antes do `start`.
-- Uma falha termina com `error`, sem `done`, e pode não ter `start`.
-- Um `progress` de 100% não é garantido: o fim é o `done`.
-- `code` é um destes: `failure`, `usage`, `wrongPassword`, `corruptArchive`, `unsupportedFeature`, `unsafePath`, `destinationExists`, `cancelled`.
-
-Com `--password-stdin` (em UTF-8), a primeira linha é a senha, vazia se não houver; envie-a sempre. Depois dela, uma linha `cancel` cancela a operação.
-
-## Desenvolvimento
-
-```
-dotnet build -c Release
-dotnet test -c Release
-dotnet publish src/Zipflare.Cli -c Release -r win-x64 -o publish   # ou linux-x64
-installer/build-shell.ps1 -Out artifacts/shell -Test               # menu de contexto, só no Windows
-```
-
-- O menu de contexto precisa das ferramentas de build do Visual C++ (Build Tools do Visual Studio, "Desenvolvimento para desktop com C++"). O teste não altera o registro da máquina.
-- Os testes de integração precisam do 7-Zip: defina `ZIPFLARE_7Z`, coloque `7z` no PATH ou instale em `C:\Program Files\7-Zip`.
-- `ZIPFLARE_EXE` faz os testes da CLI rodarem contra um executável publicado.
-- `ZIPFLARE_LARGE_TESTS=1` liga o teste de 4,1 GiB (grava vários GiB em disco).
-- A publicação Native AOT exige o compilador C++ da plataforma. No Windows:
-
-  ```
-  winget install --id Microsoft.VisualStudio.BuildTools --source winget --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-  ```
-
-  Se ela falhar com `'vswhere.exe' is not recognized`, acrescente `C:\Program Files (x86)\Microsoft Visual Studio\Installer` ao PATH do terminal.
-
-### Instaladores
-
-O instalador do Windows precisa do Inno Setup 6 (`winget install --id JRSoftware.InnoSetup --source winget`). No PowerShell:
-
-```
-dotnet publish src/Zipflare.Cli -c Release -r win-x64 -o artifacts/cli
-dotnet publish src/Zipflare.Gui -c Release -r win-x64 -o artifacts/gui
-installer/build-setup.ps1 -Version 0.0.0-dev -Cli artifacts/cli -Gui artifacts/gui -Out artifacts/setup
-```
-
-Os pacotes Linux precisam do Docker e dos executáveis Linux, que podem vir de uma execução do CI. No PowerShell:
-
-```
-gh run download <id> -p '*-linux-x64' -D artifacts/linux
-docker run --rm -v "${PWD}:/w" -w /w -e VERSION=0.0.0-dev -e CLI_DIR=artifacts/linux/cli-linux-x64 -e GUI_DIR=artifacts/linux/gui-linux-x64 goreleaser/nfpm:v2.49.2 package -f installer/nfpm.yaml -p deb -t artifacts/linux/zipflare.deb   # ou rpm
-```
-
-`installer/test-setup.ps1` e `installer/test-packages.sh` instalam, usam e removem de verdade. O primeiro altera o PATH da máquina durante o teste e, fora do CI, só roda com `-Force`.
-
-Licença: MIT. Os componentes de terceiros distribuídos com o programa estão em [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt); ao mudar a versão de um pacote, restaure e rode `installer/build-notices.ps1`.
+[MIT](LICENSE). Third-party components shipped with the program are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
