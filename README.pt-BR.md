@@ -21,6 +21,8 @@
 
 </div>
 
+https://github.com/user-attachments/assets/89d74193-6d4e-45b0-96d3-24bb9aa3f988
+
 ## Por que o Zipflare
 
 Comprimir um arquivo grande em uma única thread pode levar horas. O Zipflare divide a entrada em blocos e os comprime em paralelo, e o resultado continua sendo um ZIP padrão. Um SQLite de 32 GB é comprimido em 85 s num processador de 6 núcleos ([método, limites e comparação](docs/benchmark.md), em inglês).

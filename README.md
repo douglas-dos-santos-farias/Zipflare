@@ -21,6 +21,8 @@
 
 </div>
 
+https://github.com/user-attachments/assets/89d74193-6d4e-45b0-96d3-24bb9aa3f988
+
 ## Why Zipflare
 
 Compressing a single large file on one thread can take hours. Zipflare splits the input into blocks and compresses them in parallel, and the output is still a standard ZIP.
