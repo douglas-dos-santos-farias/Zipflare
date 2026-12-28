@@ -24,10 +24,22 @@ Compressing a single large file on one thread can take hours. Zipflare splits th
 
 | Input | Compress | Extract | ZIP size (% of input) |
 |---|---:|---:|---:|
-| SQLite database, 32.2 GB | 85 s (386 MB/s) | 173 s | 36 |
-| DuckDB database, 77.8 GB | 6 min 35 s (202 MB/s) | 7 min 18 s | 74 |
+| SQLite database, 32.2 GB | 85 s (386 MB/s) | 173 s | ~11.6 GB (36%) |
+| DuckDB database, 77.8 GB | 6 min 35 s (202 MB/s) | 7 min 18 s | ~57.7 GB (74%) |
 
 One run each on a 6-core Ryzen 5 5500, default level, measured on a pre-release build. [Method, limits and comparison](docs/benchmark.md).
+
+### ZIP size compared with 7-Zip
+
+Both tools writing ZIP at their default level. Zipflare trades a slightly larger file for the speed:
+
+| Input | Original | 7-Zip | Zipflare | Difference |
+|---|---:|---:|---:|---:|
+| SQLite database (TPC-H SF30) | 32.2 GB | 33.69% (~10.9 GB) | 35.99% (~11.6 GB) | +6.8% (~0.7 GB) |
+| DuckDB database (TPC-H SF300) | 77.8 GB | 71.54% (~55.7 GB) | 74.14% (~57.7 GB) | +3.6% (~2.0 GB) |
+| [Generated data](bench/gen-data.cs) | 50 GB | 36.61% (~18.3 GB) | 37.96% (~19.0 GB) | +3.7% (~0.7 GB) |
+
+Percentages are of the original size; sizes in GB are calculated from them. Same machine and build as above, one run each.
 
 ## Features
 

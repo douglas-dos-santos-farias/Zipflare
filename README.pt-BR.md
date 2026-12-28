@@ -22,6 +22,18 @@ https://github.com/user-attachments/assets/89d74193-6d4e-45b0-96d3-24bb9aa3f988
 
 Comprimir um arquivo grande em uma única thread pode levar horas. O Zipflare divide a entrada em blocos e os comprime em paralelo, e o resultado continua sendo um ZIP padrão. Um SQLite de 32 GB é comprimido em 85 s num processador de 6 núcleos ([método, limites e comparação](docs/benchmark.md), em inglês).
 
+### Tamanho do ZIP comparado com o 7-Zip
+
+Os dois programas gerando ZIP no nível padrão. O Zipflare troca um arquivo um pouco maior pela velocidade:
+
+| Entrada | Original | 7-Zip | Zipflare | Diferença |
+|---|---:|---:|---:|---:|
+| Banco SQLite (TPC-H SF30) | 32,2 GB | 33,69% (~10,9 GB) | 35,99% (~11,6 GB) | +6,8% (~0,7 GB) |
+| Banco DuckDB (TPC-H SF300) | 77,8 GB | 71,54% (~55,7 GB) | 74,14% (~57,7 GB) | +3,6% (~2,0 GB) |
+| [Dados gerados](bench/gen-data.cs) | 50 GB | 36,61% (~18,3 GB) | 37,96% (~19,0 GB) | +3,7% (~0,7 GB) |
+
+As porcentagens são do tamanho original; os tamanhos em GB foram calculados a partir delas. Uma rodada de cada, num Ryzen 5 5500 de 6 núcleos, com uma versão anterior ao lançamento.
+
 ## Capturas
 
 <table>
